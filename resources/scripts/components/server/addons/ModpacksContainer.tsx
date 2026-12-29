@@ -1,0 +1,79 @@
+import React from 'react';
+import ServerContentBlock from '@/components/elements/ServerContentBlock';
+import { ServerContext } from '@/state/server';
+import Browser, { Project, Release } from './Browser';
+import { Build } from './InstallModal';
+import { modrinth } from './sources';
+import useInstalled from './useInstalled';
+import { get, mkdir, MR, pull, unzip, write } from './lib';
+
+const sources = { Modrinth: modrinth('modpack') };
+const releases = async (p: Project): Promise<Release[]> =>
+    (await get(`${MR}/project/${p.id}/version`)).map((v: any) => ({
+        games: v.game_versions,
+        label: v.version_number,
+        value: v.files.find((f: any) => f.primary) || v.files[0],
+    }));
+const safe = (path: string) => !path.startsWith('/') && !path.split('/').includes('..');
+
+export default () => {
+    const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
+    const status = ServerContext.useStoreState((state) => state.status.value);
+
+    const { installed, add, uninstall } = useInstalled(uuid, 'modpacks');
+
+    const install = async (p: Project, build: Build, progress: (s: string) => void, _: string, key: string) => {
+        if (status && status !== 'offline') throw new Error('Stop the server before installing a modpack.');
+
+        const pack = build.value;
+        if (!pack) throw new Error('This modpack has no files.');
+        progress('Downloading the modpack…');
+        const entries = unzip(await (await fetch(pack.url)).arrayBuffer());
+        const index = entries.find((e) => e.name === 'modrinth.index.json');
+        if (!index) throw new Error('This modpack is missing modrinth.index.json.');
+        const manifest = JSON.parse(new TextDecoder().decode(await index.data()));
+
+        const made = new Set<string>();
+        const folder = async (file: string) => {
+            const parts = file.split('/').slice(0, -1);
+            for (let i = 1; i <= parts.length; i++) {
+                const dir = parts.slice(0, i).join('/');
+                if (!made.has(dir)) await mkdir(uuid, dir);
+                made.add(dir);
+            }
+        };
+
+        const files = manifest.files.filter((f: any) => f.env?.server !== 'unsupported' && safe(f.path));
+        for (let i = 0; i < files.length; i++) {
+            const path: string = files[i].path;
+            progress(`Downloading file ${i + 1} of ${files.length}…`);
+            await folder(path);
+            const at = path.lastIndexOf('/');
+            await pull(uuid, files[i].downloads[0], '/' + path.slice(0, Math.max(0, at)), path.slice(at + 1));
+        }
+        // Only the downloaded files are recorded: overrides can replace your own configs, so uninstall leaves them.
+        await add(key, files.map((f: any) => f.path));
+        // server-overrides go last so they win over the shared overrides.
+        for (const prefix of ['overrides/', 'server-overrides/']) {
+            for (const e of entries.filter((e) => e.name.startsWith(prefix) && !e.name.endsWith('/'))) {
+                const path = e.name.slice(prefix.length);
+                if (!safe(path)) continue;
+                progress(`Copying ${path}…`);
+                await folder(path);
+                await write(uuid, '/' + path, await e.data());
+            }
+        }
+
+        const deps = manifest.dependencies;
+        const loader = Object.keys(deps).find((k) => k !== 'minecraft');
+        return `Installed ${p.title}. It needs Minecraft ${deps.minecraft}${loader ? ` with ${loader} ${deps[loader]}` : ''}. ${
+            loader === 'fabric-loader' ? 'Set that up in Versions.' : 'Install that loader before starting.'
+        }`;
+    };
+
+    return (
+        <ServerContentBlock title={'Modpacks'}>
+            <Browser kind={'modpack'} sources={sources} releases={releases} install={install} installed={installed} uninstall={uninstall} />
+        </ServerContentBlock>
+    );
+};
