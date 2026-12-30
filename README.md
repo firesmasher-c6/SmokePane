@@ -1,9 +1,25 @@
-# Smokepane 1.1.0
+# Smokepane 1.3.0
 
 A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 
 > **Vibecoded project.** Smokepane was written with AI, with Claude (by Anthropic) credited for code and docs.
 > The maintainer tests it by hand on a real panel. There are no automated tests, and the newest changes may not have been tried yet. Back up your panel before installing.
+
+## Video
+
+[![Watch the SmokePane video](images/thumbnail.png)](https://youtu.be/mlO7V0dnOvM)
+
+## Screenshots
+
+| Dashboard | Console |
+| --- | --- |
+| ![Dashboard with server list and recent activity](images/dashboard.png) | ![Server console with power controls](images/console.png) |
+| **File manager** | **Plugin installer** |
+| ![File manager with trash bin button](images/files.png) | ![Plugin installer listing Modrinth plugins](images/plugins.png) |
+| **Startup settings** | **Activity log** |
+| ![Startup command, Docker image and variables](images/startup.png) | ![Server activity log](images/activity.png) |
+| **Resource graphs** | |
+| ![CPU, memory and network graphs](images/graphs.png) | |
 
 ## Features
 
@@ -12,8 +28,15 @@ A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 - Command palette (Ctrl K) to jump to pages, server consoles and files
 - Collapsible sidebar (Ctrl B)
 - Custom panel logo
+- Panel Appearance: presets, colors, corner rounding, glass, font, background image and custom CSS
+- Redesigned dashboard and account pages
 
 **Server tools**
+- File manager with drag and drop uploads, right-click menu, keyboard shortcuts and previews
+- Recycle bin: recover deleted files for 3 days
+- Config editor for server.properties and other config files
+- Bedrock addon installer (.mcaddon, .mcpack, .zip)
+- Bandwidth usage per server
 - Plugin installer (Modrinth, Hangar) and modpack installer (Modrinth), with uninstall
 - Version changer, including your own server jars
 - Server Splitter: divide one server's resources and ports into several
@@ -21,7 +44,14 @@ A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 - Egg changer: move a server to another egg in the same nest (on by default)
 
 **Administration and accounts**
+- Announcements: banners in the panel
+- Admin Roles: limit what each administrator can see and change
+- Split and subdomain slots per server, also through the application API and Paymenter
 - Egg Catalog: install, update and remove eggs from the official Pterodactyl repositories
+- Player Manager: online players, inventories, operator, whitelist, kick, ban and giving items
+- Environment variables: encrypted, masked and shown only to the server owner
+- Server Importer over SFTP or an archive link (off by default)
+- Subdomains through Cloudflare (off by default)
 - Cloudflare Turnstile on the login and password reset forms
 - Sign in with Google, Discord, GitHub or a custom OpenID Connect provider
 - SSO Rules: give Discord roles or call a webhook when a linked user matches conditions
@@ -29,7 +59,8 @@ A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 ## Requirements
 - Pterodactyl Panel **1.15.2**. The installer refuses other versions.
 - What you need to build the panel's frontend (Node.js and Yarn).
-- The panel's usual cron entry for the scheduler, for SSO Rules.
+- The panel's usual cron entry for the scheduler, for SSO Rules, bandwidth and recycle bin cleanup.
+- A current Wings, for the recycle bin.
 - Outbound access to github.com for the Egg Catalog. The installers, version lists, images and fonts also load from third-party services.
 
 ## Install
@@ -42,7 +73,19 @@ yarn build:production
 
 The installer overwrites some panel files, including any you have customised. Originals are saved in `.smokepane-backup` inside the panel folder. It also adds routes and a scheduled task, and runs the theme's database migrations.
 
-To reapply or update the theme, run the same commands again.
+To reapply or update the theme, run the same commands again. After installing, restart Wings on every node so the recycle bin takes effect.
+
+## Panel Appearance
+Open **Admin > Panel Appearance**. Pick a preset or set the background, menu, sidebar, panel tint, text, accent and button colors, corner rounding, tint strength, blur, glow and font. You can also add a background image (`https://` URL) and custom CSS. **Save appearance** applies it to the client area and login page; users see it on their next page load. **Reset to default** restores the original look. The admin panel is not restyled. Images hosted elsewhere are loaded directly by each visitor's browser.
+
+The settings are saved in `public/smokepane/appearance.json` and `appearance.css`, which anyone can read. After updating from 1.2.0, rebuild the frontend once; later changes need no rebuild.
+
+## Recycle bin
+On by default (**Admin > Add-ons > Installers**). Files deleted in the file manager move to `.smokepane-bin`, which is hidden from the file manager and SFTP, and are removed after 3 days. They still use disk space.
+
+Open **Files > Trash bin** to search, restore or permanently delete items. Restoring puts an item back where it was, and fails if something with that name is already there. Restoring needs the file create permission, and permanent deletion needs file delete. Folders are restored or deleted whole; their contents cannot be browsed.
+
+Until Wings enforces the hidden folder (restart it once after installing), delete removes files permanently, and the trash bin shows a warning. Deleting over SFTP is always permanent.
 
 ## Add-ons
 Open **Admin > Add-ons** to set the logo, turn the plugin, modpack and version installers on or off, hide built-in server types and set up sign-in.
@@ -56,6 +99,37 @@ Do not put private download links or tokens there: these settings are saved in `
 **Startup command.** Switch editing on, then optionally limit it to certain nests or eggs. With nothing ticked, every egg is allowed. Users need permission to update startup settings. An edited command runs inside the server's container, so only enable this for users you trust with that.
 
 **Egg changer.** Found in a server's **Settings**. Users need both the reinstall and startup update permissions. The startup command and Docker image reset to the new egg's defaults, and reinstalling can overwrite or delete files.
+
+**Installer targets.** Under **Which servers get each installer**, tick whole nests or single eggs for the plugin, modpack, version and Bedrock addon installers. Until saved, the Java installers use the Minecraft nest and the Bedrock installer appears nowhere.
+
+## Bedrock addons
+On a Bedrock server, open **Addons** and upload a `.mcaddon`, `.mcpack` or `.zip` file. Every pack inside is turned on for the current world.
+
+## Configs
+Open **Configs** to edit `server.properties` and other config files as settings or as text. Type a path to open a file that is not listed.
+
+## Bandwidth
+Open **Bandwidth** to see a server's network traffic. It is sampled every five minutes by the scheduler and kept for 31 days.
+
+## Announcements
+Open **Admin > Announcements**. Each banner has a title, message, style, optional link, start and end time, and can be limited to administrators or to users with servers on chosen nodes. Choose whether it can be dismissed for good, for a number of hours, until the tab closes, or not at all.
+
+## Admin Roles
+Open **Admin > Admin Roles**. An administrator with no role is a super admin with full access. Settings, Application API, Add-ons, Panel Appearance, SSO Rules and Admin Roles are always super admin only. To add a limited administrator, mark the user as an administrator, then assign a role. Node tokens, mounts and eggs give control over your machines, so grant them only to people you trust.
+
+## Server Importer
+Switch it on under **Admin > Add-ons > Installers**. Stop the server, then open **Importer**. SFTP copies up to 5,000 files of 32 MB each through the panel; use an archive link for bigger servers. Passwords are not stored.
+
+## Subdomains
+Under **Admin > Add-ons > Subdomains**, enter a Cloudflare API token (Zone Read and DNS Edit), your domains and the limit per server. Each name gets an address record and a Minecraft SRV record. Uninstalling does not remove DNS records, so delete them first.
+
+## Player Manager
+For Java Edition servers. Actions are console commands, so the server must be running. Inventories show the last saved data. Item textures load from blockrender.dev and player heads from mc-heads.net, so player names are sent to that service.
+
+## Environment variables
+On a server, open **Environment**. Variables reach the server's processes after a restart. Administrators and subusers cannot list or show them, and they are not passed to a new owner.
+
+This protects the panel page, not the server itself. An administrator can still read values through the console, files or startup command, by signing in as the owner, or with access to the database and `APP_KEY` or the node.
 
 ## Egg Catalog
 Open **Admin > Egg Catalog**. An egg that servers or other eggs still use cannot be removed. Use **Refresh** to download the latest catalog.
@@ -93,6 +167,14 @@ Only the server owner or an administrator can manage splits. Splits stay on the 
 
 Deleting a split permanently deletes its files, databases and backups, and returns its resources and ports. **Deleting the main server also deletes all of its splits.**
 
+## Split and subdomain slots
+
+Set them per server on **Admin > Servers > (server) > Build Configuration**. Empty uses the default.
+
+The application API accepts `feature_limits.splits` and `feature_limits.subdomains` when creating a server or changing its build. A build change on a server with splits takes what the splits hold out of the new values.
+
+Paymenter: run `php paymenter/patch.php /var/www/paymenter`, then set Splits and Subdomains on each product.
+
 ## Other panel changes
 The limit on remote file downloads is raised to 100 per 10 minutes per server, for the installers.
 
@@ -102,7 +184,7 @@ sh uninstall.sh /var/www/pterodactyl
 cd /var/www/pterodactyl
 yarn build:production
 ```
-Add `--purge` after the panel path to also drop the splitter and SSO link tables. Split servers are not deleted by uninstalling.
+Add `--purge` after the panel path to also drop the splitter, SSO link, subdomain, environment variable, announcement dismissal and bandwidth tables. The subdomain limit and recycle bin tables are kept. Files still in a server's `.smokepane-bin` folder stay on the node and are no longer hidden or cleaned up, so restore or delete them first. Split servers are not deleted by uninstalling.
 
 The sign-in settings (`storage/app/smokepane-sso.json`, with encrypted secrets) and the list of installed catalog eggs (`storage/app/smokepane-eggs-installed.json`) are left behind. Delete them by hand if you don't want them.
 

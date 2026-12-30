@@ -38,6 +38,12 @@ interface ExtendedWindow extends Window {
 
 setupInterceptors(history);
 
+// Written by Admin > Panel Appearance; missing until first saved.
+const appearance = document.createElement('link');
+appearance.rel = 'stylesheet';
+appearance.href = `/smokepane/appearance.css?v=${Date.now()}`;
+document.head.appendChild(appearance);
+
 const App = () => {
     const { PterodactylUser, SiteConfiguration } = window as ExtendedWindow;
     if (PterodactylUser && !store.getState().user.data) {

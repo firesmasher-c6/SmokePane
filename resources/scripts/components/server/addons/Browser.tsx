@@ -1,3 +1,4 @@
+import Spinner from '@/components/elements/Spinner';
 import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useEffect, useMemo, useState } from 'react';
 import * as I from '@/components/smokepane/Icons';
@@ -98,11 +99,7 @@ export default ({ sources, releases, install, installed, uninstall, kind }: Prop
                     </button>
                 </div>
             ) : !items ? (
-                <div className={'space-y-2'} aria-label={'Searching'}>
-                    {[0, 1, 2, 3].map((n) => (
-                        <div key={n} className={'addon-skeleton'} />
-                    ))}
-                </div>
+                <Spinner centered />
             ) : !items.length ? (
                 <EmptyState icon={'Search'}>Nothing found. Try another search.</EmptyState>
             ) : (

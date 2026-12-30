@@ -1,3 +1,4 @@
+import Announcements from '@/components/smokepane/Announcements';
 import BrandLogo from '@/components/smokepane/BrandLogo';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -127,7 +128,10 @@ export default ({ nav, children }: { nav: (collapsed: boolean) => React.ReactNod
                 </div>
             </aside>
             <div className={'flex min-w-0 flex-col lg:min-h-screen'}>
-                <main className={'app-main flex-1'}>{children}</main>
+                <main className={'app-main flex-1'}>
+                    <Announcements />
+                    {children}
+                </main>
                 <footer className={'app-footer'}>
                     <span>
                         © {new Date().getFullYear()} {name}

@@ -6,6 +6,7 @@ import * as I from '@/components/smokepane/Icons';
 import InstallModal, { Build } from './InstallModal';
 import useConfig from '@/components/smokepane/config';
 import { get, pull } from './lib';
+import { PageHead, SearchBox } from './PageHead';
 
 const FILL = 'https://fill.papermc.io/v3/projects';
 const ICONS = 'https://cdn.jsdelivr.net/gh/selfhst/icons/svg';
@@ -116,6 +117,16 @@ const builtin: Record<string, Type> = {
     Waterfall: jars('WATERFALL', logo('PaperMC')),
 };
 
+// In display order. Anything not listed here was added by the administrator.
+const tiers: { label: string; icon: keyof typeof I; note: string; names: string[] }[] = [
+    { label: 'Recommended', icon: 'Star', note: 'Stable, well supported choices. Start here.', names: ['Paper', 'Purpur', 'Vanilla', 'Fabric'] },
+    { label: 'Established', icon: 'Shield', note: 'Proven software for more specific needs.', names: ['Folia', 'Pufferfish', 'Leaves', 'Sponge', 'Mohist', 'Arclight', 'ASPaper'] },
+    { label: 'Proxies', icon: 'Network', note: 'Link several servers together. They do not host a world.', names: ['Velocity', 'BungeeCord'] },
+    { label: 'Experimental', icon: 'Alert', note: 'Newer or preview software. Back up your world first.', names: ['Leaf', 'DivineMC', 'Canvas', 'Snapshot'] },
+    { label: 'Discontinued', icon: 'History', note: 'No longer maintained.', names: ['Waterfall'] },
+    { label: 'From your host', icon: 'Package', note: 'Added by your administrator.', names: [] },
+];
+
 export default () => {
     const server = ServerContext.useStoreState((state) => state.server.data!);
     const status = ServerContext.useStoreState((state) => state.status.value);
@@ -140,7 +151,7 @@ export default () => {
     const names = Object.keys(types);
     const [picked, setPicked] = useState('');
     const [query, setQuery] = useState('');
-    const [kind, setKind] = useState('All');
+    const [tier, setTier] = useState('All');
     const info = (name: string) => {
         const rows = config.custom.filter((c) => c.name === name);
         if (!rows.length) return about[name];
@@ -150,10 +161,18 @@ export default () => {
             text: rows[0].text || `Added by your administrator. ${count} ${count === 1 ? 'version' : 'versions'} available.`,
         };
     };
-    const kinds = ['All', ...Array.from(new Set(names.map((n) => info(n).kind)))];
-    const shown = names.filter(
-        (n) => (kind === 'All' || info(n).kind === kind) && `${n} ${info(n).text}`.toLowerCase().includes(query.trim().toLowerCase())
-    );
+    const listed = tiers.reduce<string[]>((all, t) => all.concat(t.names), []);
+    const custom = (n: string) => config.custom.some((c) => c.name === n) || !listed.includes(n);
+    const needle = query.trim().toLowerCase();
+    const groups = tiers
+        .map((t) => ({
+            ...t,
+            shown: (t.names.length ? t.names.filter((n) => types[n] && !custom(n)) : names.filter(custom)).filter((n) =>
+                `${n} ${info(n).kind} ${info(n).text}`.toLowerCase().includes(needle)
+            ),
+        }))
+        .filter((t) => t.shown.length);
+    const visible = groups.filter((t) => tier === 'All' || t.label === tier || !groups.some((g) => g.label === tier));
     const type = types[picked];
 
     const install = async (progress: (s: string) => void, version: string, build: Build) => {
@@ -166,58 +185,64 @@ export default () => {
 
     return (
         <ServerContentBlock title={'Versions'}>
-            <section className={'panel w-full space-y-5'}>
-                <h2>Choose server software</h2>
-                {!offline && <p className={'text-sm text-mute'}>Stop the server to change its version.</p>}
-                <input
-                    type={'search'}
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={'Search software'}
-                    aria-label={'Search software'}
-                />
-                <div role={'group'} aria-label={'Filter by type'} className={'flex flex-wrap gap-2'}>
-                    {kinds.map((k) => (
-                        <button key={k} type={'button'} className={'filter-chip'} aria-pressed={kind === k} onClick={() => setKind(k)}>
-                            {k}
+            {!offline && <p role={'alert'}>Stop the server to change its version.</p>}
+            <section className={'panel w-full space-y-4'}>
+                <PageHead icon={'Layers'} title={'Server software'} sub={`Installing replaces ${file}.`} />
+                <SearchBox value={query} label={'Search software'} onChange={setQuery} />
+                <div role={'group'} aria-label={'Filter by category'} className={'flex flex-wrap gap-2'}>
+                    {['All', ...groups.map((t) => t.label)].map((label) => (
+                        <button key={label} type={'button'} className={'filter-chip'} aria-pressed={tier === label} onClick={() => setTier(label)}>
+                            {label}
                         </button>
                     ))}
                 </div>
-                <ul className={'version-list'}>
-                    {shown.map((t) => (
-                        <li key={t} className={'version-row'}>
-                            <span className={'version-logo'} aria-hidden>
-                                {t.charAt(0)}
-                                {types[t].icon && (
-                                    <img
-                                        src={types[t].icon}
-                                        alt={''}
-                                        onLoad={(e) => e.currentTarget.parentElement!.setAttribute('data-logo', '')}
-                                        onError={(e) => (e.currentTarget.style.display = 'none')}
-                                    />
-                                )}
-                            </span>
-                            <div className={'min-w-0 flex-1'}>
-                                <p className={'flex flex-wrap items-center gap-2 font-semibold'}>
-                                    {t}
-                                    <span className={'version-kind'}>{info(t).kind}</span>
-                                </p>
-                                <p className={'mt-1 text-sm text-mute'}>{info(t).text}</p>
-                            </div>
-                            <button
-                                type={'button'}
-                                className={'btn btn-sm'}
-                                disabled={!offline}
-                                aria-label={`Choose ${t} version`}
-                                onClick={() => setPicked(t)}
-                            >
-                                Choose version
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-                {!shown.length && <EmptyState icon={'Search'}>No software matches your search.</EmptyState>}
             </section>
+            {visible.map((group) => {
+                const Icon = I[group.icon];
+                return (
+                    <section key={group.label} className={'sv-tier'} data-top={group.label === 'Recommended'}>
+                        <h3 className={'sp-title'}>
+                            <Icon size={18} />
+                            {group.label}
+                            <span className={'font-normal text-mute'}>{group.shown.length}</span>
+                        </h3>
+                        <p className={'text-sm text-mute'}>{group.note}</p>
+                        <ul className={'sv-grid'}>
+                            {group.shown.map((t) => (
+                                <li key={t} className={'panel sv-card'}>
+                                    <div className={'flex items-center gap-3'}>
+                                        <span className={'version-logo'} aria-hidden>
+                                            {t.charAt(0)}
+                                            {types[t].icon && (
+                                                <img
+                                                    src={types[t].icon}
+                                                    alt={''}
+                                                    onLoad={(e) => e.currentTarget.parentElement!.setAttribute('data-logo', '')}
+                                                    onError={(e) => (e.currentTarget.style.display = 'none')}
+                                                />
+                                            )}
+                                        </span>
+                                        <p className={'min-w-0 flex-1 break-words font-semibold'}>{t}</p>
+                                        <span className={'version-kind'}>{info(t).kind}</span>
+                                    </div>
+                                    <p className={'flex-1 text-sm text-mute'}>{info(t).text}</p>
+                                    <button
+                                        type={'button'}
+                                        className={group.label === 'Recommended' ? 'btn btn-primary btn-sm' : 'btn btn-sm'}
+                                        disabled={!offline}
+                                        aria-label={`Choose ${t} version`}
+                                        onClick={() => setPicked(t)}
+                                    >
+                                        <I.Download />
+                                        Choose version
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                );
+            })}
+            {!visible.length && <EmptyState icon={'Search'}>No software matches your search.</EmptyState>}
             {type && (
                 <InstallModal
                     title={picked}

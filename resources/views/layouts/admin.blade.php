@@ -67,15 +67,30 @@
                 @if (Route::has('admin.smokepane'))
                 <p>Smokepane theme</p>
                 <a href="{{ route('admin.smokepane') }}" title="Add-ons" class="{{ Route::currentRouteName() === 'admin.smokepane' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v2h4v4h2a2 2 0 0 1 0 4h-2v6h-5v-2a2 2 0 0 0-4 0v2H4v-5h2a2 2 0 0 0 0-4H4V6h6z"/></svg><span>Add-ons</span></a>
+                <a href="{{ route('admin.smokepane.appearance') }}" title="Panel Appearance" class="{{ Route::currentRouteName() === 'admin.smokepane.appearance' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.5-1-1.5-.5-2.5.4-.8 1.2-1 2-1h2a4 4 0 0 0 4-4c0-5-4-9-9-9zM7.5 11h.01M10 7h.01M15 7.5h.01"/></svg><span>Panel Appearance</span></a>
                 <a href="{{ route('admin.smokepane.splitter') }}" title="Server Splitter" class="{{ starts_with(Route::currentRouteName(), 'admin.smokepane.splitter') ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01"/></svg><span>Server Splitter</span></a>
                 <a href="{{ route('admin.smokepane.eggs') }}" title="Egg Catalog" class="{{ Route::currentRouteName() === 'admin.smokepane.eggs' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-3.5 0-7 6-7 11a7 7 0 0 0 14 0c0-5-3.5-11-7-11z"/></svg><span>Egg Catalog</span></a>
+                <a href="{{ route('admin.smokepane.announcements') }}" title="Announcements" class="{{ Route::currentRouteName() === 'admin.smokepane.announcements' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l7 5V5L7 10H4a1 1 0 0 0-1 1zM18 9a4 4 0 0 1 0 6"/></svg><span>Announcements</span></a>
                 <a href="{{ route('admin.smokepane.rules') }}" title="SSO Rules" class="{{ Route::currentRouteName() === 'admin.smokepane.rules' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg><span>SSO Rules</span></a>
+                @if (\Pterodactyl\Services\Smokepane\Roles::of(Auth::user()) === null)
+                <a href="{{ route('admin.smokepane.roles') }}" title="Admin Roles" class="{{ Route::currentRouteName() === 'admin.smokepane.roles' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Admin Roles</span></a>
+                @endif
                 @endif
                 </nav>
+                @php $role = \Pterodactyl\Services\Smokepane\Roles::of(Auth::user()); @endphp
+                @if ($role !== null)
+                    <style>
+                        @foreach (['settings', 'api', 'smokepane', 'smokepane/rules', 'smokepane/appearance', ...array_column(\Pterodactyl\Services\Smokepane\Roles::PERMISSIONS, 1)] as $section)
+                            @if (!\Pterodactyl\Services\Smokepane\Roles::can(Auth::user(), \Pterodactyl\Services\Smokepane\Roles::group($section) . '.read'))
+                                .sp-nav a[href$="/admin/{{ $section }}"], .content a[href$="/admin/{{ $section }}"] { display: none !important; }
+                            @endif
+                        @endforeach
+                    </style>
+                @endif
                 <div class="sp-foot">
                     <a href="{{ route('account') }}" class="sp-user" title="Account">
                         <b>{{ strtoupper(substr(Auth::user()->username, 0, 1)) }}</b>
-                        <span>{{ Auth::user()->username }}<small>Administrator</small></span>
+                        <span>{{ Auth::user()->username }}<small>{{ \Pterodactyl\Services\Smokepane\Roles::of(Auth::user())['name'] ?? 'Super admin' }}</small></span>
                     </a>
                     <a href="{{ route('index') }}" title="Exit admin" aria-label="Exit admin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
                     <a href="{{ route('auth.logout') }}" id="logoutButton" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></a>

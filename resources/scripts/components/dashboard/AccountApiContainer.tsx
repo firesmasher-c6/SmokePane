@@ -1,3 +1,4 @@
+import Spinner from '@/components/elements/Spinner';
 import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useEffect, useState } from 'react';
 import ContentBox from '@/components/elements/ContentBox';
@@ -62,11 +63,7 @@ export default () => {
                     </Dialog.Confirm>
                     {keys.length === 0 ? (
                         loading ? (
-<div role={'status'} aria-label={'Loading keys'} className={'space-y-2'}>
-{[0, 1, 2].map((i) => (
-<div key={i} aria-hidden className={'skeleton h-14'} />
-))}
-</div>
+<Spinner centered />
 ) : (
 <EmptyState icon={'Key'}>{'No API keys exist for this account.'}</EmptyState>
 )

@@ -1,3 +1,4 @@
+import Spinner from '@/components/elements/Spinner';
 import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useContext, useEffect, useState } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -12,42 +13,6 @@ import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import Pagination from '@/components/elements/Pagination';
 import { bytesToString } from '@/lib/formatters';
 import * as I from '@/components/smokepane/Icons';
-
-const Bone = ({ className }: { className: string }) => <div className={`animate-pulse rounded-md bg-white/10 ${className}`} />;
-
-// The same shape as the loaded page, so nothing jumps when the data arrives.
-const BackupSkeleton = () => (
-    <ServerContentBlock title={'Backups'}>
-        <div className={'grid gap-6'} role={'status'} aria-label={'Loading backups'}>
-            <div>
-                <Bone className={'h-7 w-32'} />
-                <Bone className={'mt-2 h-4 w-3/4 max-w-md'} />
-            </div>
-            <div className={'stats'} aria-hidden>
-                {[0, 1, 2, 3].map((i) => (
-                    <div key={i}>
-                        <Bone className={'h-4 w-20'} />
-                        <Bone className={'mt-3 h-8 w-24'} />
-                        <Bone className={'mt-2 h-3 w-28'} />
-                    </div>
-                ))}
-            </div>
-            <ul className={'space-y-2'} aria-hidden>
-                {[0, 1, 2].map((i) => (
-                    <li key={i} className={'panel flex items-center gap-4'}>
-                        <Bone className={'h-9 w-9 shrink-0'} />
-                        <div className={'min-w-0 flex-1'}>
-                            <Bone className={'h-5 w-1/2 max-w-xs'} />
-                            <Bone className={'mt-2 h-4 w-32'} />
-                        </div>
-                        <Bone className={'h-10 w-20'} />
-                        <Bone className={'hidden h-10 w-24 sm:block'} />
-                    </li>
-                ))}
-            </ul>
-        </div>
-    </ServerContentBlock>
-);
 
 const BackupContainer = () => {
     const { page, setPage } = useContext(ServerBackupContext);
@@ -72,7 +37,11 @@ const BackupContainer = () => {
     }, [pending]);
 
     if (!backups || (error && isValidating)) {
-        return <BackupSkeleton />;
+        return (
+            <ServerContentBlock title={'Backups'}>
+                <Spinner centered size={'large'} />
+            </ServerContentBlock>
+        );
     }
 
     // Size and date figures cover the backups on this page; the count covers all of them.

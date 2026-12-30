@@ -7,6 +7,7 @@ use Pterodactyl\Models\Server;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Database\ConnectionInterface;
 use Pterodactyl\Services\Smokepane\SplitService;
+use Pterodactyl\Services\Smokepane\Subdomains;
 use Pterodactyl\Repositories\Wings\DaemonServerRepository;
 use Pterodactyl\Services\Databases\DatabaseManagementService;
 use Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException;
@@ -89,6 +90,7 @@ class ServerDeletionService
 
 
             SplitService::refund($server);
+            Subdomains::purge($server);
             $server->delete();
         });
     }

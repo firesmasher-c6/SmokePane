@@ -29,6 +29,12 @@ php artisan optimize:clear
 php artisan smokepane:inject
 php artisan migrate --force --path=database/migrations/2026_12_29_000000_create_smokepane_splitter_tables.php
 php artisan migrate --force --path=database/migrations/2026_12_30_000000_create_smokepane_sso_links_table.php
+php artisan migrate --force --path=database/migrations/2026_12_31_000000_create_smokepane_subdomains_table.php
+php artisan migrate --force --path=database/migrations/2027_01_01_000000_create_smokepane_env_table.php
+php artisan migrate --force --path=database/migrations/2027_01_02_000000_create_smokepane_announcement_dismissals_table.php
+php artisan migrate --force --path=database/migrations/2027_01_03_000000_create_smokepane_bandwidth_tables.php
+php artisan migrate --force --path=database/migrations/2027_01_04_000000_create_smokepane_subdomain_limits_table.php
+php artisan migrate --force --path=database/migrations/2027_01_05_000000_create_smokepane_bin_table.php
 mkdir -p public/smokepane
 php artisan view:clear
 php artisan config:clear
@@ -40,3 +46,4 @@ if [ "$(id -u)" = 0 ] && command -v systemctl >/dev/null 2>&1; then
     for u in $(systemctl list-units --type=service --state=running --plain --no-legend 'php*fpm*' | awk '{print $1}'); do systemctl reload "$u"; done
 fi
 echo "Installed. Now in $P run: yarn build:production"
+echo "Restart Wings on every node so the recycle bin takes effect."

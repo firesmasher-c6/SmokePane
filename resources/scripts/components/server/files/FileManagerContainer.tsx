@@ -1,10 +1,11 @@
+import Spinner from '@/components/elements/Spinner';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
-    faArrowDown, faArrowLeft, faArrowUp, faBoxOpen, faCheck, faClone, faCut, faDownload, faEllipsisV, faFile,
-    faFileArchive, faFileCode, faFileImage, faFileMedical, faFolder, faFolderOpen, faFolderPlus, faLevelUpAlt, faLink, faPaste,
+    faArrowDown, faArrowLeft, faArrowUp, faBoxOpen, faCheck, faClone, faCut, faDownload, faEllipsisV, faEye,
+    faChevronLeft, faChevronRight, faFileArchive, faFileMedical, faFolder, faFolderOpen, faFolderPlus, faLevelUpAlt, faLink, faPaste,
     faPen, faSearch, faShieldAlt, faSyncAlt, faTrashAlt, faUpload,
 } from '@fortawesome/free-solid-svg-icons';
 import { ServerContext } from '@/state/server';
@@ -23,6 +24,10 @@ import getFileUploadUrl from '@/api/server/files/getFileUploadUrl';
 import { httpErrorToHuman } from '@/api/http';
 import { encodePathSegments, hashToPath } from '@/helpers';
 import { usePermissions } from '@/plugins/usePermissions';
+import FilePreview from './FilePreview';
+import TrashBin from './TrashBin';
+import useConfig from '@/components/smokepane/config';
+import { lookFor, previewType } from './fileTypes';
 
 type SortKey = 'name' | 'size' | 'modified';
 type Upload = { file: File; rel: string };
@@ -30,21 +35,17 @@ type Item = { label: string; icon: any; run: () => void; danger?: boolean; hint?
 type Ask = { title: string; label?: string; initial?: string; text?: string; submit: string; run: (value: string) => void };
 
 const join = (...parts: string[]) => '/' + parts.join('/').split('/').filter(Boolean).join('/');
-const isImage = (n: string) => /\.(png|jpe?g|gif|webp|bmp|ico|avif)$/i.test(n);
 const size = (b: number) => {
     const i = b > 0 ? Math.min(4, Math.floor(Math.log(b) / Math.log(1024))) : 0;
     return `${(b / 1024 ** i).toFixed(i ? 1 : 0)} ${['B', 'KB', 'MB', 'GB', 'TB'][i]}`;
 };
-const iconFor = (f: FileObject) =>
-    !f.isFile ? faFolder : f.isArchiveType() ? faFileArchive : isImage(f.name) ? faFileImage : f.isEditable() ? faFileCode : faFile;
-
-const Modal = ({ onClose, children }: { onClose: () => void; children: React.ReactNode }) => {
+const Modal = ({ onClose, className, children }: { onClose: () => void; className?: string; children: React.ReactNode }) => {
     const ref = useRef<HTMLDialogElement>(null);
     useEffect(() => {
         ref.current?.showModal();
     }, []);
     return (
-        <dialog ref={ref} onClose={onClose}>
+        <dialog ref={ref} className={className} onClose={onClose}>
             {children}
         </dialog>
     );
@@ -176,7 +177,9 @@ export default () => {
     const [clip, setClip] = useState<{ dir: string; names: string[] }>();
     const [menu, setMenu] = useState<{ x: number; y: number; row: boolean }>();
     const [ask, setAsk] = useState<Ask>();
-    const [preview, setPreview] = useState<{ name: string; url: string }>();
+    const config = useConfig();
+    const [trash, setTrash] = useState(false);
+    const [preview, setPreview] = useState<FileObject>();
     const [progress, setProgress] = useState<{ done: number; total: number; name: string; bytes: number; all: number }>();
     const [drag, setDrag] = useState(false);
     const [dropOn, setDropOn] = useState('');
@@ -265,11 +268,7 @@ export default () => {
 
     const open = (f: FileObject) => {
         if (!f.isFile) return go(join(dir, f.name));
-        if (isImage(f.name) && canRead) {
-            return getFileDownloadUrl(uuid, join(dir, f.name))
-                .then((url) => setPreview({ name: f.name, url }))
-                .catch((e) => setError(httpErrorToHuman(e)));
-        }
+        if (previewType(f.name) && canRead) return setPreview(f);
         if (f.isArchiveType() && canCreate) return extract(f.name);
         if (f.isEditable() && canRead) return edit(f.name);
         download(f.name);
@@ -322,7 +321,9 @@ export default () => {
     const askDelete = (list: string[]) =>
         setAsk({
             title: `Delete ${list.length === 1 ? list[0] : `${list.length} items`}?`,
-            text: 'This cannot be undone. Folders are deleted with everything inside them.',
+            text: config.bin
+                ? 'Deleted items can be recovered from the trash bin for 3 days, if this node supports it.'
+                : 'This cannot be undone. Folders are deleted with everything inside them.',
             submit: 'Delete',
             run: () => run(() => deleteFiles(uuid, dir, list)),
         });
@@ -436,7 +437,8 @@ export default () => {
                   { label: 'Refresh', icon: faSyncAlt, run: () => void load() },
               ]
             : [
-                  one && { label: one.isFile ? 'Open' : 'Open folder', icon: one.isFile ? faPen : faFolderOpen, hint: 'Enter', run: () => open(one) },
+                  one && { label: one.isFile ? 'Open' : 'Open folder', icon: !one.isFile ? faFolderOpen : previewType(one.name) ? faEye : faPen, hint: 'Enter', run: () => open(one) },
+                  one && one.isFile && canRead && previewType(one.name) && one.isEditable() && { label: 'Edit', icon: faPen, run: () => edit(one.name) },
                   one && one.isFile && canRead && { label: 'Download', icon: faDownload, run: () => void download(one.name) },
                   one && canUpdate && { label: 'Rename', icon: faPen, hint: 'F2', run: () => askRename(one.name) },
                   one && canUpdate && { label: 'Permissions', icon: faShieldAlt, run: () => askMode(one) },
@@ -540,6 +542,11 @@ export default () => {
                                 {tool('Upload folder', faFolderOpen, () => folderPicker.current?.click())}
                             </>
                         )}
+                        {config.bin && (
+                            <button type={'button'} className={'btn btn-ghost btn-sm'} aria-label={'Trash bin'} onClick={() => setTrash(true)}>
+                                <FontAwesomeIcon icon={faTrashAlt} /> <span className={'hidden md:inline'}>Trash bin</span>
+                            </button>
+                        )}
                         <button type={'button'} className={'btn btn-ghost btn-sm'} aria-label={'Refresh'} onClick={() => load()}>
                             <FontAwesomeIcon icon={faSyncAlt} />
                         </button>
@@ -615,11 +622,7 @@ export default () => {
                         </div>
                     )}
                     {!files ? (
-                        <div className={'space-y-2 p-4'} aria-label={'Loading files'}>
-                            {[0, 1, 2, 3, 4, 5].map((n) => (
-                                <div key={n} className={'skeleton h-8'} />
-                            ))}
-                        </div>
+                        <Spinner centered />
                     ) : !view.length ? (
                         <p className={'px-4 py-14 text-center text-mute'}>
                             {query ? 'Nothing here matches your filter.' : 'This folder is empty. Drop files here, or right-click for more options.'}
@@ -662,7 +665,7 @@ export default () => {
                                         {on && <FontAwesomeIcon icon={faCheck} />}
                                     </button>
                                     <span className={'fm-name'}>
-                                        <FontAwesomeIcon icon={iconFor(f)} fixedWidth />
+                                        <FontAwesomeIcon icon={lookFor(f).icon} style={{ color: lookFor(f).color }} fixedWidth />
                                         <span title={f.name}>{f.name}</span>
                                     </span>
                                     <span className={'fm-size'}>{f.isFile ? size(f.size) : ''}</span>
@@ -684,22 +687,55 @@ export default () => {
                     <span className={'hidden sm:inline'}>Right-click for more · drag files in to upload · Ctrl/Shift to multi-select</span>
                 </div>
             </div>
-            {menu && <Menu x={menu.x} y={menu.y} items={menuItems()} onClose={() => setMenu(undefined)} />}
-            {ask && <Prompt ask={ask} onClose={() => setAsk(undefined)} />}
-            {preview && (
-                <Modal onClose={() => setPreview(undefined)}>
-                    <h2 className={'truncate'}>{preview.name}</h2>
-                    <img src={preview.url} alt={preview.name} className={'mx-auto mt-3 max-h-[60vh] max-w-full object-contain'} />
-                    <div className={'mt-5 flex justify-end gap-2'}>
-                        <button type={'button'} className={'btn btn-ghost'} onClick={() => download(preview.name)}>
-                            Download
-                        </button>
-                        <button type={'button'} className={'btn'} onClick={() => setPreview(undefined)}>
-                            Close
-                        </button>
-                    </div>
+            {trash && (
+                <Modal className={'bin-modal'} onClose={() => setTrash(false)}>
+                    <TrashBin uuid={uuid} canRestore={canCreate} canDelete={canDelete} onRestored={load} onClose={() => setTrash(false)} />
                 </Modal>
             )}
+            {menu && <Menu x={menu.x} y={menu.y} items={menuItems()} onClose={() => setMenu(undefined)} />}
+            {ask && <Prompt ask={ask} onClose={() => setAsk(undefined)} />}
+            {preview &&
+                (() => {
+                    const list = view.filter((f) => f.isFile && previewType(f.name));
+                    const at = list.findIndex((f) => f.name === preview.name);
+                    const step = (by: number) => list.length > 1 && setPreview(list[(at + by + list.length) % list.length]);
+                    return (
+                        <Modal className={'fm-preview'} onClose={() => setPreview(undefined)}>
+                            <div
+                                onKeyDown={(e) => {
+                                    if ((e.target as HTMLElement).closest('video, audio')) return;
+                                    if (e.key === 'ArrowLeft') step(-1);
+                                    if (e.key === 'ArrowRight') step(1);
+                                }}
+                            >
+                                <h2 className={'flex items-center gap-2'}>
+                                    <FontAwesomeIcon icon={lookFor(preview).icon} style={{ color: lookFor(preview).color }} />
+                                    <span className={'min-w-0 truncate'}>{preview.name}</span>
+                                    <span className={'ml-auto text-sm font-normal text-mute'}>{size(preview.size)}</span>
+                                </h2>
+                                <FilePreview key={preview.key} uuid={uuid} path={join(dir, preview.name)} name={preview.name} bytes={preview.size} />
+                                <div className={'mt-4 flex flex-wrap justify-end gap-2'}>
+                                    {list.length > 1 && (
+                                        <div className={'mr-auto flex gap-2'}>
+                                            <button type={'button'} className={'btn'} aria-label={'Previous file'} onClick={() => step(-1)}>
+                                                <FontAwesomeIcon icon={faChevronLeft} />
+                                            </button>
+                                            <button type={'button'} className={'btn'} aria-label={'Next file'} onClick={() => step(1)}>
+                                                <FontAwesomeIcon icon={faChevronRight} />
+                                            </button>
+                                        </div>
+                                    )}
+                                    <button type={'button'} className={'btn btn-ghost'} onClick={() => download(preview.name)}>
+                                        <FontAwesomeIcon icon={faDownload} /> Download
+                                    </button>
+                                    <button type={'button'} className={'btn'} autoFocus onClick={() => setPreview(undefined)}>
+                                        Close
+                                    </button>
+                                </div>
+                            </div>
+                        </Modal>
+                    );
+                })()}
         </ServerContentBlock>
     );
 };

@@ -12,10 +12,12 @@ use Pterodactyl\Http\Controllers\Controller;
 use Prologue\Alerts\AlertsMessageBag;
 use Pterodactyl\Services\Smokepane\Sso;
 use Pterodactyl\Services\Smokepane\Turnstile;
+use Pterodactyl\Services\Smokepane\Subdomains;
+use Pterodactyl\Exceptions\DisplayException;
 
 class SmokepaneController extends Controller
 {
-    public const VERSION = '1.1.0';
+    public const VERSION = '1.3.0';
 
     public const BUILTIN = ['Paper', 'Folia', 'Velocity', 'Purpur', 'Vanilla', 'Snapshot', 'Fabric',
         'Leaf', 'DivineMC', 'Canvas', 'Leaves', 'Pufferfish', 'ASPaper', 'Mohist', 'Arclight', 'Sponge', 'BungeeCord', 'Waterfall'];
@@ -25,7 +27,7 @@ class SmokepaneController extends Controller
         $file = public_path('smokepane/addons.json');
         $saved = is_readable($file) ? json_decode(file_get_contents($file), true) : null;
 
-        $defaults = ['plugins' => true, 'modpacks' => true, 'versions' => true, 'off' => [], 'custom' => [], 'logo' => '', 'splitter' => false, 'split' => [], 'startup' => false, 'startupnests' => [], 'startupeggs' => [], 'eggchange' => true];
+        $defaults = ['plugins' => true, 'modpacks' => true, 'versions' => true, 'off' => [], 'custom' => [], 'logo' => '', 'splitter' => false, 'split' => [], 'startup' => false, 'startupnests' => [], 'startupeggs' => [], 'eggchange' => true, 'importer' => false, 'subdomains' => false, 'players' => true, 'bin' => true];
         $config = array_merge($defaults, is_array($saved) ? $saved : []);
         foreach (['off', 'custom', 'split', 'startupnests', 'startupeggs'] as $key) {
             $config[$key] = is_array($config[$key]) ? $config[$key] : [];
@@ -51,10 +53,35 @@ class SmokepaneController extends Controller
             || in_array((int) $server->egg_id, $config['startupeggs'], true);
     }
 
+    public const INSTALLERS = ['plugins' => 'Plugin Installer', 'modpacks' => 'Modpack Installer', 'versions' => 'Version Changer', 'addons' => 'Bedrock Addon Installer'];
+
+    /** Nests and eggs each installer appears on. Until saved, the Java installers use the Minecraft nest. */
+    public static function targets(): array
+    {
+        $saved = self::config()['targets'] ?? null;
+        $minecraft = null;
+        $targets = [];
+        foreach (array_keys(self::INSTALLERS) as $key) {
+            if (isset($saved[$key])) {
+                $nests = $saved[$key]['nests'] ?? [];
+            } elseif ($key === 'addons') {
+                $nests = [];
+            } else {
+                $nests = $minecraft ??= Nest::query()->where('name', 'Minecraft')->pluck('id')->all();
+            }
+            $targets[$key] = [
+                'nests' => array_map('intval', $nests),
+                'eggs' => array_map('intval', $saved[$key]['eggs'] ?? []),
+            ];
+        }
+
+        return $targets;
+    }
+
     public function index()
     {
         return view('admin.smokepane', [
-            'config' => self::config(), 'nests' => Nest::query()->with('eggs')->orderBy('name')->get(), 'builtin' => self::BUILTIN, 'providers' => Sso::PROVIDERS, 'sso' => Sso::all(), 'turnstile' => Turnstile::config(),
+            'config' => self::config(), 'nests' => Nest::query()->with('eggs')->orderBy('name')->get(), 'builtin' => self::BUILTIN, 'providers' => Sso::PROVIDERS, 'sso' => Sso::all(), 'turnstile' => Turnstile::config(), 'subdomains' => Subdomains::config(),
         ]);
     }
 
@@ -109,6 +136,9 @@ class SmokepaneController extends Controller
         $request->validate([
             'logo_file' => 'nullable|file|mimes:png,jpg,jpeg,webp,gif|max:1024',
             'sso' => 'nullable|array',
+            'subdomains.token' => 'nullable|string|max:200',
+            'subdomains.domains' => 'nullable|string|max:2000',
+            'subdomains.limit' => 'nullable|integer|between:0,100',
             'turnstile.site' => 'nullable|required_with:turnstile.enabled|string|max:100',
             'turnstile.secret' => [
                 'nullable', 'string', 'max:200',
@@ -121,6 +151,9 @@ class SmokepaneController extends Controller
             'sso.oidc.token' => 'nullable|url|starts_with:https://|max:500',
             'sso.oidc.userinfo' => 'nullable|url|starts_with:https://|max:500',
             'software' => 'nullable|array|max:100',
+            'targets' => 'nullable|array',
+            'targets.*.nests.*' => 'integer|exists:nests,id',
+            'targets.*.eggs.*' => 'integer|exists:eggs,id',
             'startupnests' => 'nullable|array',
             'startupnests.*' => 'integer|exists:nests,id',
             'startupeggs' => 'nullable|array',
@@ -145,6 +178,11 @@ class SmokepaneController extends Controller
 
         $buttons = Sso::save((array) $request->input('sso', []));
 
+        try {
+            Subdomains::save((array) $request->input('subdomains', []));
+        } catch (DisplayException $e) {
+            throw ValidationException::withMessages(['subdomains.domains' => $e->getMessage()]);
+        }
         $turnstile = Turnstile::save((array) $request->input('turnstile', []));
 
         File::ensureDirectoryExists(public_path('smokepane'));
@@ -154,6 +192,10 @@ class SmokepaneController extends Controller
             'versions' => $request->boolean('versions'),
             'off' => array_values(array_diff(self::BUILTIN, (array) $request->input('on', []))),
             'custom' => $custom,
+            'targets' => collect(self::INSTALLERS)->map(fn ($label, $key) => [
+                'nests' => array_values(array_map('intval', (array) $request->input("targets.$key.nests", []))),
+                'eggs' => array_values(array_map('intval', (array) $request->input("targets.$key.eggs", []))),
+            ])->all(),
             'startup' => $request->boolean('startup'),
             'startupnests' => array_values(array_map('intval', (array) $request->input('startupnests', []))),
             'startupeggs' => array_values(array_map('intval', (array) $request->input('startupeggs', []))),
@@ -161,6 +203,10 @@ class SmokepaneController extends Controller
             'logo' => $logo,
             'sso' => $buttons,
             'turnstile' => $turnstile,
+            'importer' => $request->boolean('importer'),
+            'players' => $request->boolean('players'),
+            'bin' => $request->boolean('bin'),
+            'subdomains' => Subdomains::config()['enabled'],
         ])));
         $alert->success('Add-on settings saved.')->flash();
 

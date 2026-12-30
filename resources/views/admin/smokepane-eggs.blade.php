@@ -19,7 +19,7 @@
     #sp-egg-status { position: fixed; right: 20px; bottom: 20px; z-index: 1050; max-width: min(420px, calc(100vw - 40px)); margin: 0; }
 </style>
 <div id="sp-egg-status" role="status" aria-live="polite" hidden></div>
-@php($eggs = $catalog['eggs'] ?? [])
+@php $eggs = $catalog['eggs'] ?? []; @endphp
 <div class="box">
     <div class="box-header with-border">
         <div class="row">
@@ -58,10 +58,10 @@
             <thead><tr><th><span class="sr-only">Image</span></th><th>Egg</th><th>Category</th><th class="text-right">Action</th></tr></thead>
             <tbody>
                 @forelse ($eggs as $id => $egg)
-                    @php($has = isset($installed[$id]))
+                    @php $has = isset($installed[$id]); @endphp
                     <tr data-egg data-category="{{ $egg['category'] }}" data-text="{{ mb_strtolower($egg['name'] . ' ' . $egg['description'] . ' ' . $egg['author'] . ' ' . $egg['source']) }}">
                         <td style="width:136px">
-                            @php($images = \Pterodactyl\Services\Smokepane\EggImages::for($egg['source']))
+                            @php $images = \Pterodactyl\Services\Smokepane\EggImages::for($egg['source']); @endphp
                             <div class="sp-egg-art" aria-hidden="true">
                                 <span>{{ mb_strtoupper(mb_substr($egg['name'], 0, 1)) }}</span>
                                 <img data-sources="{{ json_encode($images) }}" alt="" loading="lazy" referrerpolicy="no-referrer">

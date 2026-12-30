@@ -5,6 +5,8 @@ namespace Pterodactyl\Enum;
 use Illuminate\Http\Request;
 use Webmozart\Assert\Assert;
 use Pterodactyl\Models\Server;
+use Pterodactyl\Services\Servers\EnvironmentService;
+use Pterodactyl\Services\Smokepane\EnvironmentVariables;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -55,6 +57,9 @@ enum ResourceLimit
 
     public static function boot(): void
     {
+        // Smokepane: owners' environment variables. Registered here because the theme already ships this file.
+        app()->bind(EnvironmentService::class, EnvironmentVariables::class);
+
         foreach (self::cases() as $case) {
             RateLimiter::for($case->throttleKey(), function (Request $request) use ($case) {
                 Assert::isInstanceOf($server = $request->route()->parameter('server'), Server::class);

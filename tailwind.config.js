@@ -6,14 +6,18 @@ const gray = {
 };
 const mono = { 50: '#fafafa', 100: '#fafafa', 200: '#f4f4f5', 300: '#e4e4e7', 400: '#d4d4d8', 500: '#71717a', 600: '#52525b', 700: '#3f3f46', 800: '#27272a', 900: '#18181b' };
 
+// Colors read the variables written by Admin > Panel Appearance.
+const themed = (name, fallback) => ({ opacityValue }) => `rgb(var(--sp-${name}, ${fallback}) / ${opacityValue ?? 1})`;
+const radius = (px) => `calc(${px}px * var(--sp-radius, 1))`;
+
 module.exports = {
     content: ['./resources/scripts/**/*.{js,ts,tsx}'],
     theme: {
         extend: {
             fontFamily: {
-                display: ['"Syne"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+                display: ['var(--sp-font-display, "Syne")', 'ui-sans-serif', 'system-ui', 'sans-serif'],
                 header: ['"Syne"', 'system-ui', 'sans-serif'],
-                sans: ['"Instrument Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+                sans: ['var(--sp-font-sans, "Instrument Sans")', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
                 serif: ['"Instrument Serif"', 'ui-serif', 'Georgia', 'serif'],
                 mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
             },
@@ -24,22 +28,22 @@ module.exports = {
                 cyan: mono,
                 gray,
                 neutral: gray,
-                night: '#09090b',
+                night: themed('bg', '9 9 11'),
                 ink: '#09090b',
                 well: '#050506',
-                'slate-panel': '#111113',
+                'slate-panel': themed('surface', '17 17 19'),
                 'slate-hover': '#18181b',
                 line: '#27272a',
                 'line-strong': '#3f3f46',
-                bone: '#fafafa',
-                mute: '#a1a1aa',
-                ember: { 300: '#e4e4e7', 500: '#a1a1aa', 700: '#71717a' },
+                bone: themed('text', '250 250 250'),
+                mute: themed('mute', '161 161 170'),
+                ember: { 300: themed('accent', '228 228 231'), 500: '#a1a1aa', 700: '#71717a' },
                 status: { running: '#4ade80', busy: '#fbbf24', offline: '#71717a', expired: '#f87171' },
             },
-            borderRadius: { ctl: '10px', row: '14px', panel: '24px', tile: '32px' },
+            borderRadius: { ctl: radius(10), row: radius(14), panel: radius(24), tile: radius(32) },
             backgroundImage: {
                 ember: 'linear-gradient(90deg, #fafafa 0%, #d4d4d8 100%)',
-                'ember-soft': 'linear-gradient(180deg, #fafafa 0%, #d4d4d8 100%)',
+                'ember-soft': 'linear-gradient(180deg, rgb(var(--sp-primary, 250 250 250)), rgb(var(--sp-primary, 212 212 216) / 0.9))',
             },
             keyframes: {
                 fade: { from: { opacity: '0', transform: 'translateY(4px)' }, to: { opacity: '1', transform: 'none' } },

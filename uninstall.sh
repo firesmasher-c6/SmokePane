@@ -10,6 +10,14 @@ if [ "$PURGE" = "--purge" ]; then
         || echo "Could not drop the splitter tables; they can be removed by hand."
     php artisan migrate:reset --force --path=database/migrations/2026_12_30_000000_create_smokepane_sso_links_table.php \
         || echo "Could not drop the SSO link table; it can be removed by hand."
+    php artisan migrate:reset --force --path=database/migrations/2026_12_31_000000_create_smokepane_subdomains_table.php \
+        || echo "Could not drop the subdomain table; it can be removed by hand."
+    php artisan migrate:reset --force --path=database/migrations/2027_01_01_000000_create_smokepane_env_table.php \
+        || echo "Could not drop the environment table; it can be removed by hand."
+    php artisan migrate:reset --force --path=database/migrations/2027_01_02_000000_create_smokepane_announcement_dismissals_table.php \
+        || echo "Could not drop the announcement table; it can be removed by hand."
+    php artisan migrate:reset --force --path=database/migrations/2027_01_03_000000_create_smokepane_bandwidth_tables.php \
+        || echo "Could not drop the bandwidth tables; they can be removed by hand."
 fi
 php artisan smokepane:inject --remove
 while read -r f; do
@@ -17,7 +25,7 @@ while read -r f; do
 done < "$B/list"
 rmdir app/Services/Smokepane 2>/dev/null || true
 rm -rf public/smokepane "$B"
-rm -f storage/app/smokepane-eggs.json storage/app/smokepane-rules.json storage/app/smokepane-turnstile.json
+rm -f storage/app/smokepane-eggs.json storage/app/smokepane-rules.json storage/app/smokepane-turnstile.json storage/app/smokepane-subdomains.json storage/app/smokepane-roles.json storage/app/smokepane-announcements.json
 php artisan view:clear
 php artisan route:clear
 php artisan queue:restart

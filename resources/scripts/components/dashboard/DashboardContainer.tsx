@@ -1,3 +1,4 @@
+import Spinner from '@/components/elements/Spinner';
 import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -10,7 +11,6 @@ import { PaginatedResult } from '@/api/http';
 import { useActivityLogs } from '@/api/account/activity';
 import ServerRow, { stateOf } from '@/components/dashboard/ServerRow';
 import { useTranslation } from 'react-i18next';
-import DashboardSkeleton from '@/components/smokepane/DashboardSkeleton';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import Pagination from '@/components/elements/Pagination';
 import useFlash from '@/plugins/useFlash';
@@ -96,7 +96,7 @@ export default () => {
     if (!servers && !error) {
         return (
             <PageContentBlock title={'Dashboard'} showFlashKey={'dashboard'}>
-                <DashboardSkeleton />
+                <Spinner centered size={'large'} />
             </PageContentBlock>
         );
     }
@@ -187,8 +187,8 @@ export default () => {
                 </div>
 
                 <aside className={'flex min-w-0 flex-col gap-6'}>
-                    <section className={'glass relative min-h-[18rem] flex-1 rounded-panel'}>
-                        <div className={'p-4 xl:absolute xl:inset-0 xl:overflow-y-auto'}>
+                    <section className={'glass relative h-[36rem] rounded-panel xl:h-auto xl:min-h-[max(40rem,calc(100dvh-14rem))] xl:flex-1'}>
+                        <div className={'absolute inset-0 overflow-y-auto p-4'}>
                             <h2 className={'mb-3 px-1 text-sm font-medium text-mute'}>Recent activity</h2>
                             {!activity?.items.length ? (
                                 <p className={'rounded-row border border-dashed border-white/15 px-4 py-6 text-center text-sm text-mute'}>Nothing yet.</p>

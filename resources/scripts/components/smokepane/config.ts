@@ -9,7 +9,7 @@ export interface Custom {
     text?: string;
 }
 
-const defaults = { plugins: true, modpacks: true, versions: true, off: [] as string[], custom: [] as Custom[], logo: '', turnstile: '', splitter: false, sso: [] as { id: string; name: string }[] };
+const defaults = { plugins: true, modpacks: true, versions: true, off: [] as string[], custom: [] as Custom[], logo: '', turnstile: '', importer: false, subdomains: false, players: true, bin: true, splitter: false, sso: [] as { id: string; name: string }[] };
 
 export default () => {
     const [config, setConfig] = useState(defaults);
