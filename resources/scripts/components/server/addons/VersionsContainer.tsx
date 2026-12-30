@@ -1,3 +1,4 @@
+import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useState } from 'react';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { ServerContext } from '@/state/server';
@@ -41,6 +42,44 @@ const mojang = (release: string): Type => ({
     },
 });
 
+// The project's GitHub avatar, for software that has no icon in a logo set.
+const logo = (org: string) => `https://github.com/${org}.png?size=96`;
+
+const MCJARS = 'https://versions.mcjars.app/api/v2/builds';
+
+// Forks without a simple public API of their own are listed through MCJars.
+const jars = (type: string, icon?: string): Type => ({
+    icon,
+    list: async () => Object.keys((await get(`${MCJARS}/${type}`)).builds).reverse(),
+    builds: async (v) =>
+        ((await get(`${MCJARS}/${type}/${encodeURIComponent(v)}`)).builds as any[])
+            .filter((b) => b.jarUrl)
+            .sort((a, b) => b.id - a.id)
+            .map((b) => ({ label: `${b.name}${b.experimental ? ' (experimental)' : ''}`, value: b.jarUrl })),
+    url: async (_, url) => url,
+});
+
+const about: Record<string, { kind: string; text: string }> = {
+    Paper: { kind: 'Plugins', text: 'Fast, widely used fork of Spigot with many fixes. Runs Bukkit and Spigot plugins. The usual choice for survival servers.' },
+    Folia: { kind: 'Plugins', text: 'Paper fork that ticks separate regions on separate threads, for large spread-out servers. Only plugins built for Folia work.' },
+    Velocity: { kind: 'Proxy', text: 'Proxy that links several servers so players can move between them. It does not host a world itself.' },
+    Purpur: { kind: 'Plugins', text: 'Paper fork with many extra gameplay settings. Works with Paper plugins.' },
+    Vanilla: { kind: 'Vanilla', text: 'The official server from Mojang, with no plugins or mods.' },
+    Snapshot: { kind: 'Vanilla', text: 'Mojang’s preview builds of upcoming features. Expect bugs and back up your world first.' },
+    Fabric: { kind: 'Modded', text: 'Lightweight mod loader that updates quickly. Runs Fabric mods.' },
+    Leaf: { kind: 'Plugins', text: 'Paper fork focused on performance, with many tuning options. Works with Paper plugins.' },
+    DivineMC: { kind: 'Plugins', text: 'Purpur fork focused on optimisation, including multithreading options.' },
+    Canvas: { kind: 'Plugins', text: 'Folia fork with more performance work. Only plugins built for Folia work.' },
+    Leaves: { kind: 'Plugins', text: 'Paper fork that restores vanilla mechanics useful for technical survival.' },
+    Pufferfish: { kind: 'Plugins', text: 'Paper fork tuned for large servers.' },
+    ASPaper: { kind: 'Plugins', text: 'Advanced Slime Paper, using the slime world format for minigames. Needs matching plugins.' },
+    Mohist: { kind: 'Modded', text: 'Hybrid server that aims to run Forge mods and Bukkit plugins together.' },
+    Arclight: { kind: 'Modded', text: 'Hybrid server that runs Bukkit plugins on a mod loader.' },
+    Sponge: { kind: 'Modded', text: 'Server with its own plugin API.' },
+    BungeeCord: { kind: 'Proxy', text: 'The original proxy for linking several servers.' },
+    Waterfall: { kind: 'Proxy', text: 'BungeeCord fork, no longer maintained. Prefer Velocity for new networks.' },
+};
+
 const builtin: Record<string, Type> = {
     Paper: fill('paper', 'https://assets.papermc.io/brand/papermc_logo.256.png'),
     Folia: fill('folia', `${ICONS}/papermc-folia.svg`),
@@ -64,6 +103,17 @@ const builtin: Record<string, Type> = {
             return `${FABRIC}/loader/${v}/${loader}/${installer.version}/server/jar`;
         },
     },
+    Leaf: jars('LEAF', logo('Winds-Studio')),
+    DivineMC: jars('DIVINEMC', logo('BX-Team')),
+    Canvas: jars('CANVAS', logo('CraftCanvasMC')),
+    Leaves: jars('LEAVES', logo('LeavesMC')),
+    Pufferfish: jars('PUFFERFISH', logo('pufferfish-gg')),
+    ASPaper: jars('ASPAPER', logo('InfernalSuite')),
+    Mohist: jars('MOHIST', logo('MohistMC')),
+    Arclight: jars('ARCLIGHT', logo('IzzelAliz')),
+    Sponge: jars('SPONGE', logo('SpongePowered')),
+    BungeeCord: jars('BUNGEECORD', logo('SpigotMC')),
+    Waterfall: jars('WATERFALL', logo('PaperMC')),
 };
 
 export default () => {
@@ -81,13 +131,29 @@ export default () => {
         const rows = config.custom.filter((c) => c.name === name);
         types[name] = {
             icon: rows.find((r) => r.icon)?.icon || icon,
-            list: async () => rows.map((r) => r.version),
-            builds: async (v) => [{ label: 'Default', value: rows.find((r) => r.version === v)!.url }],
+            list: async () => Array.from(new Set(rows.map((r) => r.version))),
+            builds: async (v) =>
+                rows.filter((r) => r.version === v).map((r) => ({ label: r.url.split('/').pop() || 'Default', value: r.url })),
             url: async (_, url) => url,
         };
     });
     const names = Object.keys(types);
     const [picked, setPicked] = useState('');
+    const [query, setQuery] = useState('');
+    const [kind, setKind] = useState('All');
+    const info = (name: string) => {
+        const rows = config.custom.filter((c) => c.name === name);
+        if (!rows.length) return about[name];
+        const count = rows.length;
+        return {
+            kind: rows[0].tag || 'Custom',
+            text: rows[0].text || `Added by your administrator. ${count} ${count === 1 ? 'version' : 'versions'} available.`,
+        };
+    };
+    const kinds = ['All', ...Array.from(new Set(names.map((n) => info(n).kind)))];
+    const shown = names.filter(
+        (n) => (kind === 'All' || info(n).kind === kind) && `${n} ${info(n).text}`.toLowerCase().includes(query.trim().toLowerCase())
+    );
     const type = types[picked];
 
     const install = async (progress: (s: string) => void, version: string, build: Build) => {
@@ -103,10 +169,24 @@ export default () => {
             <section className={'panel w-full space-y-5'}>
                 <h2>Choose server software</h2>
                 {!offline && <p className={'text-sm text-mute'}>Stop the server to change its version.</p>}
-                <div className={'version-types'}>
-                    {names.map((t) => (
-                        <button key={t} type={'button'} className={'version-type'} disabled={!offline} onClick={() => setPicked(t)}>
-                            <span>
+                <input
+                    type={'search'}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={'Search software'}
+                    aria-label={'Search software'}
+                />
+                <div role={'group'} aria-label={'Filter by type'} className={'flex flex-wrap gap-2'}>
+                    {kinds.map((k) => (
+                        <button key={k} type={'button'} className={'filter-chip'} aria-pressed={kind === k} onClick={() => setKind(k)}>
+                            {k}
+                        </button>
+                    ))}
+                </div>
+                <ul className={'version-list'}>
+                    {shown.map((t) => (
+                        <li key={t} className={'version-row'}>
+                            <span className={'version-logo'} aria-hidden>
                                 {t.charAt(0)}
                                 {types[t].icon && (
                                     <img
@@ -117,10 +197,26 @@ export default () => {
                                     />
                                 )}
                             </span>
-                            {t}
-                        </button>
+                            <div className={'min-w-0 flex-1'}>
+                                <p className={'flex flex-wrap items-center gap-2 font-semibold'}>
+                                    {t}
+                                    <span className={'version-kind'}>{info(t).kind}</span>
+                                </p>
+                                <p className={'mt-1 text-sm text-mute'}>{info(t).text}</p>
+                            </div>
+                            <button
+                                type={'button'}
+                                className={'btn btn-sm'}
+                                disabled={!offline}
+                                aria-label={`Choose ${t} version`}
+                                onClick={() => setPicked(t)}
+                            >
+                                Choose version
+                            </button>
+                        </li>
                     ))}
-                </div>
+                </ul>
+                {!shown.length && <EmptyState icon={'Search'}>No software matches your search.</EmptyState>}
             </section>
             {type && (
                 <InstallModal

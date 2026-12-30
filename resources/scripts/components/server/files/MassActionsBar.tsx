@@ -9,7 +9,7 @@ import compressFiles from '@/api/server/files/compressFiles';
 import { ServerContext } from '@/state/server';
 import deleteFiles from '@/api/server/files/deleteFiles';
 import RenameFileModal from '@/components/server/files/RenameFileModal';
-import Portal from '@/components/elements/Portal';
+import { createPortal } from 'react-dom';
 import { Dialog } from '@/components/elements/dialog';
 
 const MassActionsBar = () => {
@@ -92,7 +92,8 @@ const MassActionsBar = () => {
                         onDismissed={() => setShowMove(false)}
                     />
                 )}
-                <Portal>
+                {/* Outside #modal-portal, whose styles paint a modal backdrop behind anything inside it. */}
+                {createPortal(
                     <div className={'pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-4'}>
                         <Fade timeout={150} in={selectedFiles.length > 0} unmountOnExit>
                             <div
@@ -113,7 +114,9 @@ const MassActionsBar = () => {
                             </div>
                         </Fade>
                     </div>
-                </Portal>
+                    ,
+                    document.body
+                )}
             </div>
         </>
     );

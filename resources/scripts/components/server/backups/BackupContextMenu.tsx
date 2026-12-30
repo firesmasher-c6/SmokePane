@@ -1,14 +1,4 @@
 import React, { useState } from 'react';
-import {
-    faBoxOpen,
-    faCloudDownloadAlt,
-    faEllipsisH,
-    faLock,
-    faTrashAlt,
-    faUnlock,
-} from '@fortawesome/free-solid-svg-icons';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import DropdownMenu, { DropdownButtonRow } from '@/components/elements/DropdownMenu';
 import getBackupDownloadUrl from '@/api/server/backups/getBackupDownloadUrl';
 import useFlash from '@/plugins/useFlash';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
@@ -163,62 +153,36 @@ export default ({ backup }: Props) => {
             </Dialog.Confirm>
             <SpinnerOverlay visible={loading} fixed />
             {backup.isSuccessful ? (
-                <DropdownMenu
-                    renderToggle={(onClick) => (
-                        <button
-                            type={'button'}
-                            aria-label={`Actions for ${backup.name}`}
-                            aria-haspopup={'menu'}
-                            onClick={onClick}
-                            css={tw`text-gray-200 transition-colors duration-150 hover:text-gray-100 p-2`}
-                        >
-                            <FontAwesomeIcon icon={faEllipsisH} />
+                <>
+                    <Can action={'backup.restore'}>
+                        <button type={'button'} className={'btn btn-sm'} onClick={() => setModal('restore')}>
+                            Restore
                         </button>
-                    )}
-                >
-                    <div css={tw`text-sm`}>
-                        <Can action={'backup.download'}>
-                            <DropdownButtonRow onClick={doDownload}>
-                                <FontAwesomeIcon fixedWidth icon={faCloudDownloadAlt} css={tw`text-xs`} />
-                                <span>Download</span>
-                            </DropdownButtonRow>
-                        </Can>
-                        <Can action={'backup.restore'}>
-                            <DropdownButtonRow onClick={() => setModal('restore')}>
-                                <FontAwesomeIcon fixedWidth icon={faBoxOpen} css={tw`text-xs`} />
-                                <span>Restore</span>
-                            </DropdownButtonRow>
-                        </Can>
-                        <Can action={'backup.delete'}>
-                            <>
-                                <DropdownButtonRow onClick={onLockToggle}>
-                                    <FontAwesomeIcon
-                                        fixedWidth
-                                        icon={backup.isLocked ? faUnlock : faLock}
-                                        css={tw`text-xs`}
-                                    />
-                                    {backup.isLocked ? 'Unlock' : 'Lock'}
-                                </DropdownButtonRow>
-                                {!backup.isLocked && (
-                                    <>
-                                    <hr />
-                                    <DropdownButtonRow danger onClick={() => setModal('delete')}>
-                                        <FontAwesomeIcon fixedWidth icon={faTrashAlt} css={tw`text-xs`} />
-                                        <span>Delete</span>
-                                    </DropdownButtonRow>
-                                    </>
-                                )}
-                            </>
-                        </Can>
-                    </div>
-                </DropdownMenu>
+                    </Can>
+                    <Can action={'backup.download'}>
+                        <button type={'button'} className={'btn btn-sm'} onClick={doDownload}>
+                            Download
+                        </button>
+                    </Can>
+                    <Can action={'backup.delete'}>
+                        <>
+                            <button type={'button'} className={'btn btn-sm'} onClick={onLockToggle}>
+                                {backup.isLocked ? 'Unlock' : 'Lock'}
+                            </button>
+                            {!backup.isLocked && (
+                                <button type={'button'} className={'btn btn-sm'} data-danger onClick={() => setModal('delete')}>
+                                    Delete
+                                </button>
+                            )}
+                        </>
+                    </Can>
+                </>
             ) : (
-                <button
-                    onClick={() => setModal('delete')}
-                    css={tw`text-gray-200 transition-colors duration-150 hover:text-gray-100 p-2`}
-                >
-                    <FontAwesomeIcon icon={faTrashAlt} />
-                </button>
+                <Can action={'backup.delete'}>
+                    <button type={'button'} className={'btn btn-sm'} data-danger onClick={() => setModal('delete')}>
+                        Delete
+                    </button>
+                </Can>
             )}
         </>
     );

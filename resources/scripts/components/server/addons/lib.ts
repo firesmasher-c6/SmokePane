@@ -20,11 +20,40 @@ export const write = (uuid: string, file: string, data: string | Uint8Array) =>
         timeout: 0,
     });
 
+// Waits out the panel's request limit instead of failing halfway through an install.
+const patient = async <T>(send: () => Promise<T>): Promise<T> => {
+    for (let tries = 0; ; tries++) {
+        try {
+            return await send();
+        } catch (e) {
+            const res = (e as any)?.response;
+            if (res?.status !== 429 || tries >= 3) throw e;
+            await new Promise((r) => setTimeout(r, (Number(res.headers?.['retry-after']) || 30) * 1000));
+        }
+    }
+};
+
+export interface Upload {
+    name: string;
+    data: Blob;
+}
+
+/** Sends files straight to the node, as the file manager does. Unlike remote pulls, this has no tight limit. */
+export const upload = async (uuid: string, directory: string, files: Upload[]) => {
+    const { data } = await patient(() => http.get(`/api/client/servers/${uuid}/files/upload`));
+    const url = new URL(data.attributes.url);
+    url.searchParams.set('directory', directory);
+    const form = new FormData();
+    files.forEach((f) => form.append('files', f.data, f.name));
+    const res = await fetch(url.toString(), { method: 'POST', body: form });
+    if (!res.ok) throw new Error(`The node refused the upload (HTTP ${res.status}).`);
+};
+
 export const mkdir = (uuid: string, path: string) => {
     const at = path.lastIndexOf('/');
-    return http
-        .post(`/api/client/servers/${uuid}/files/create-folder`, { root: '/' + path.slice(0, Math.max(0, at)), name: path.slice(at + 1) })
-        .catch(() => undefined); // already exists
+    return patient(() =>
+        http.post(`/api/client/servers/${uuid}/files/create-folder`, { root: '/' + path.slice(0, Math.max(0, at)), name: path.slice(at + 1) })
+    ).catch(() => undefined); // already exists
 };
 
 export interface Entry {

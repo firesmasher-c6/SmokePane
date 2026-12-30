@@ -3,24 +3,31 @@
 namespace Pterodactyl\Http\Controllers\Admin;
 
 use Illuminate\Http\Request;
+use Pterodactyl\Models\Nest;
+use Pterodactyl\Models\Server;
 use Illuminate\Support\Facades\File;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Pterodactyl\Http\Controllers\Controller;
 use Prologue\Alerts\AlertsMessageBag;
+use Pterodactyl\Services\Smokepane\Sso;
+use Pterodactyl\Services\Smokepane\Turnstile;
 
 class SmokepaneController extends Controller
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
 
-    public const BUILTIN = ['Paper', 'Folia', 'Velocity', 'Purpur', 'Vanilla', 'Snapshot', 'Fabric'];
+    public const BUILTIN = ['Paper', 'Folia', 'Velocity', 'Purpur', 'Vanilla', 'Snapshot', 'Fabric',
+        'Leaf', 'DivineMC', 'Canvas', 'Leaves', 'Pufferfish', 'ASPaper', 'Mohist', 'Arclight', 'Sponge', 'BungeeCord', 'Waterfall'];
 
     public static function config(): array
     {
         $file = public_path('smokepane/addons.json');
         $saved = is_readable($file) ? json_decode(file_get_contents($file), true) : null;
 
-        $defaults = ['plugins' => true, 'modpacks' => true, 'versions' => true, 'off' => [], 'custom' => [], 'logo' => '', 'splitter' => false, 'split' => []];
+        $defaults = ['plugins' => true, 'modpacks' => true, 'versions' => true, 'off' => [], 'custom' => [], 'logo' => '', 'splitter' => false, 'split' => [], 'startup' => false, 'startupnests' => [], 'startupeggs' => [], 'eggchange' => true];
         $config = array_merge($defaults, is_array($saved) ? $saved : []);
-        foreach (['off', 'custom', 'split'] as $key) {
+        foreach (['off', 'custom', 'split', 'startupnests', 'startupeggs'] as $key) {
             $config[$key] = is_array($config[$key]) ? $config[$key] : [];
         }
         $config['custom'] = array_values(array_filter($config['custom'], 'is_array'));
@@ -29,37 +36,103 @@ class SmokepaneController extends Controller
         return $config;
     }
 
+    /** Whether this server's startup command may be edited. With no nests or eggs picked, all of them may. */
+    public static function startupAllowed(Server $server): bool
+    {
+        $config = self::config();
+        if (!$config['startup']) {
+            return false;
+        }
+        if (!$config['startupnests'] && !$config['startupeggs']) {
+            return true;
+        }
+
+        return in_array((int) $server->nest_id, $config['startupnests'], true)
+            || in_array((int) $server->egg_id, $config['startupeggs'], true);
+    }
+
     public function index()
     {
-        return view('admin.smokepane', ['config' => self::config(), 'builtin' => self::BUILTIN]);
+        return view('admin.smokepane', [
+            'config' => self::config(), 'nests' => Nest::query()->with('eggs')->orderBy('name')->get(), 'builtin' => self::BUILTIN, 'providers' => Sso::PROVIDERS, 'sso' => Sso::all(), 'turnstile' => Turnstile::config(),
+        ]);
+    }
+
+    /** One row per version, from the software cards and their pasted "version url" lines. */
+    private function versions(Request $request): array
+    {
+        $rows = [];
+        foreach ((array) $request->input('software', []) as $i => $item) {
+            $name = trim((string) ($item['name'] ?? ''));
+            $lines = preg_split('/\R/', trim((string) ($item['versions'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
+            if ($name === '') {
+                if ($lines) {
+                    throw ValidationException::withMessages(["software.$i.name" => 'Give every software with versions a name.']);
+                }
+                continue;
+            }
+            $icon = (string) ($item['icon'] ?? '');
+            if ($upload = $request->file("software.$i.file")) {
+                $file = sha1_file($upload->getRealPath()) . '.' . $upload->extension();
+                File::ensureDirectoryExists(public_path('smokepane/icons'));
+                File::copy($upload->getRealPath(), public_path("smokepane/icons/$file"));
+                File::chmod(public_path("smokepane/icons/$file"), 0644);
+                $icon = "/smokepane/icons/$file";
+            }
+            foreach ($lines as $line) {
+                if (trim($line) === '') {
+                    continue;
+                }
+                // "1.21.4 https://..." or just the URL, when the file name carries the version.
+                if (!preg_match('#^\s*(?:(.*?)[\s,|=]+)?(https?://\S+)\s*$#i', $line, $match)) {
+                    throw ValidationException::withMessages(["software.$i.versions" => "$name: no download URL in \"$line\"."]);
+                }
+                $version = trim($match[1], " \t,|=");
+                if ($version === '' && preg_match('/\d+\.\d+(?:\.\d+)?/', basename((string) parse_url($match[2], PHP_URL_PATH)), $found)) {
+                    $version = $found[0];
+                }
+                if ($version === '' || mb_strlen($version) > 30 || mb_strlen($match[2]) > 500) {
+                    throw ValidationException::withMessages(["software.$i.versions" => "$name: write the version before the URL in \"$line\"."]);
+                }
+                $rows[] = [
+                    'name' => $name, 'version' => $version, 'url' => $match[2], 'icon' => $icon,
+                    'tag' => trim((string) ($item['tag'] ?? '')), 'text' => trim((string) ($item['text'] ?? '')),
+                ];
+            }
+        }
+
+        return $rows;
     }
 
     public function update(Request $request, AlertsMessageBag $alert)
     {
         $request->validate([
             'logo_file' => 'nullable|file|mimes:png,jpg,jpeg,webp,gif|max:1024',
-            'custom' => 'nullable|array|max:100',
-            'custom.*.name' => 'nullable|string|max:30',
-            'custom.*.version' => 'nullable|string|max:30',
-            'custom.*.url' => 'nullable|url|starts_with:https://,http://|max:500',
-            'custom.*.icon' => ['nullable', 'string', 'max:500', 'regex:#^(https://|/smokepane/icons/[a-f0-9]+\.(png|jpg|jpeg|webp|gif)$)#'],
-            'custom.*.file' => 'nullable|file|mimes:png,jpg,jpeg,webp,gif|max:1024',
+            'sso' => 'nullable|array',
+            'turnstile.site' => 'nullable|required_with:turnstile.enabled|string|max:100',
+            'turnstile.secret' => [
+                'nullable', 'string', 'max:200',
+                Rule::requiredIf(fn () => $request->boolean('turnstile.enabled') && !Turnstile::config()['secret']),
+            ],
+            'sso.*.client_id' => 'nullable|string|max:200',
+            'sso.*.secret' => 'nullable|string|max:500',
+            'sso.oidc.name' => 'nullable|string|max:30',
+            'sso.oidc.authorize' => 'nullable|url|starts_with:https://|max:500',
+            'sso.oidc.token' => 'nullable|url|starts_with:https://|max:500',
+            'sso.oidc.userinfo' => 'nullable|url|starts_with:https://|max:500',
+            'software' => 'nullable|array|max:100',
+            'startupnests' => 'nullable|array',
+            'startupnests.*' => 'integer|exists:nests,id',
+            'startupeggs' => 'nullable|array',
+            'startupeggs.*' => 'integer|exists:eggs,id',
+            'software.*.name' => 'nullable|string|max:30',
+            'software.*.tag' => 'nullable|string|max:20',
+            'software.*.text' => 'nullable|string|max:240',
+            'software.*.versions' => 'nullable|string|max:60000',
+            'software.*.icon' => ['nullable', 'string', 'max:500', 'regex:#^(https://|/smokepane/icons/[a-f0-9]+\.(png|jpg|jpeg|webp|gif)$)#'],
+            'software.*.file' => 'nullable|file|mimes:png,jpg,jpeg,webp,gif|max:1024',
         ]);
-        $rows = $request->input('custom', []);
-        foreach ($rows as $i => $row) {
-            $upload = $request->file("custom.$i.file");
-            if ($upload) {
-                $name = sha1_file($upload->getRealPath()) . '.' . $upload->extension();
-                File::ensureDirectoryExists(public_path('smokepane/icons'));
-                File::copy($upload->getRealPath(), public_path("smokepane/icons/$name"));
-                File::chmod(public_path("smokepane/icons/$name"), 0644);
-                $rows[$i]['icon'] = "/smokepane/icons/$name";
-            }
-        }
-        $custom = array_values(array_filter(
-            $rows,
-            fn ($row) => !empty($row['name']) && !empty($row['version']) && !empty($row['url'])
-        ));
+        $custom = $this->versions($request);
 
         $logo = $request->boolean('logo_reset') ? '' : self::config()['logo'];
         if ($upload = $request->file('logo_file')) {
@@ -70,6 +143,10 @@ class SmokepaneController extends Controller
             $logo = "/smokepane/icons/$name";
         }
 
+        $buttons = Sso::save((array) $request->input('sso', []));
+
+        $turnstile = Turnstile::save((array) $request->input('turnstile', []));
+
         File::ensureDirectoryExists(public_path('smokepane'));
         File::put(public_path('smokepane/addons.json'), json_encode(array_merge(self::config(), [
             'plugins' => $request->boolean('plugins'),
@@ -77,7 +154,13 @@ class SmokepaneController extends Controller
             'versions' => $request->boolean('versions'),
             'off' => array_values(array_diff(self::BUILTIN, (array) $request->input('on', []))),
             'custom' => $custom,
+            'startup' => $request->boolean('startup'),
+            'startupnests' => array_values(array_map('intval', (array) $request->input('startupnests', []))),
+            'startupeggs' => array_values(array_map('intval', (array) $request->input('startupeggs', []))),
+            'eggchange' => $request->boolean('eggchange'),
             'logo' => $logo,
+            'sso' => $buttons,
+            'turnstile' => $turnstile,
         ])));
         $alert->success('Add-on settings saved.')->flash();
 

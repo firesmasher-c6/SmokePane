@@ -34,7 +34,7 @@
             <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
             <![endif]-->
             <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap">
-            <link rel="stylesheet" href="/themes/pterodactyl/css/smokepane-admin.css?v=12">
+            <link rel="stylesheet" href="/themes/pterodactyl/css/smokepane-admin.css?v=13">
         @show
     </head>
     <body class="skin-blue">
@@ -47,7 +47,7 @@
             <div class="sp-scrim" data-sp-close></div>
             <aside class="sp-side" id="sp-side">
                 <div class="sp-head">
-                    <a href="{{ route('index') }}" class="sp-brand"><img src="{{ \Pterodactyl\Http\Controllers\Admin\SmokepaneController::config()['logo'] ?: '/smokepane-logo.svg' }}" alt="" width="28" height="28" style="object-fit:contain"><span>{{ config('app.name', 'Pterodactyl') }}</span></a>
+                    <a href="{{ route('index') }}" class="sp-brand"><img src="{{ \Pterodactyl\Http\Controllers\Admin\SmokepaneController::config()['logo'] ?: '/assets/svgs/pterodactyl.svg' }}" alt="" width="28" height="28" style="object-fit:contain"><span>{{ config('app.name', 'Pterodactyl') }}</span></a>
                     <button type="button" class="sp-collapse" data-sp-collapse title="Toggle sidebar" aria-label="Toggle sidebar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></svg></button>
                 </div>
                 <nav class="sp-nav">
@@ -68,6 +68,8 @@
                 <p>Smokepane theme</p>
                 <a href="{{ route('admin.smokepane') }}" title="Add-ons" class="{{ Route::currentRouteName() === 'admin.smokepane' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v2h4v4h2a2 2 0 0 1 0 4h-2v6h-5v-2a2 2 0 0 0-4 0v2H4v-5h2a2 2 0 0 0 0-4H4V6h6z"/></svg><span>Add-ons</span></a>
                 <a href="{{ route('admin.smokepane.splitter') }}" title="Server Splitter" class="{{ starts_with(Route::currentRouteName(), 'admin.smokepane.splitter') ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v6H3zM3 14h18v6H3zM7 7h.01M7 17h.01"/></svg><span>Server Splitter</span></a>
+                <a href="{{ route('admin.smokepane.eggs') }}" title="Egg Catalog" class="{{ Route::currentRouteName() === 'admin.smokepane.eggs' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c-3.5 0-7 6-7 11a7 7 0 0 0 14 0c0-5-3.5-11-7-11z"/></svg><span>Egg Catalog</span></a>
+                <a href="{{ route('admin.smokepane.rules') }}" title="SSO Rules" class="{{ Route::currentRouteName() === 'admin.smokepane.rules' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg><span>SSO Rules</span></a>
                 @endif
                 </nav>
                 <div class="sp-foot">

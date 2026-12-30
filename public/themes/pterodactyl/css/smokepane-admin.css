@@ -277,3 +277,6 @@ input[type='file']:disabled, input[type='file']:disabled::file-selector-button {
 .nav-tabs-custom>.nav-tabs>li:is(*,:first-of-type,.active)>a,
 .nav-tabs>li>a,.nav-pills>li>a,.nav-stacked>li>a{border-radius:12px!important}
 .nav-tabs-custom>.nav-tabs>li{border:0!important}
+
+/* Badges set their own display, which would otherwise show elements marked hidden. */
+[hidden]{display:none!important}

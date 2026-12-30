@@ -5,7 +5,7 @@ import Browser, { Project, Release } from './Browser';
 import { Build } from './InstallModal';
 import { modrinth } from './sources';
 import useInstalled from './useInstalled';
-import { get, mkdir, MR, pull, unzip, write } from './lib';
+import { get, mkdir, MR, pull, unzip, upload, Upload } from './lib';
 
 const sources = { Modrinth: modrinth('modpack') };
 const releases = async (p: Project): Promise<Release[]> =>
@@ -14,6 +14,8 @@ const releases = async (p: Project): Promise<Release[]> =>
         label: v.version_number,
         value: v.files.find((f: any) => f.primary) || v.files[0],
     }));
+// Keeps each upload request below common proxy limits.
+const BATCH = 50 * 1024 * 1024;
 const safe = (path: string) => !path.startsWith('/') && !path.split('/').includes('..');
 
 export default () => {
@@ -43,25 +45,59 @@ export default () => {
             }
         };
 
-        const files = manifest.files.filter((f: any) => f.env?.server !== 'unsupported' && safe(f.path));
+        // Files are collected per folder and sent in batches.
+        let batch: Upload[] = [];
+        let held = 0;
+        let into = '';
+        const flush = async () => {
+            if (batch.length) await upload(uuid, into, batch);
+            batch = [];
+            held = 0;
+        };
+        const queue = async (path: string, data: Blob) => {
+            const at = path.lastIndexOf('/');
+            const directory = '/' + path.slice(0, Math.max(0, at));
+            if (directory !== into || held + data.size > BATCH) await flush();
+            await folder(path);
+            into = directory;
+            batch.push({ name: path.slice(at + 1), data });
+            held += data.size;
+        };
+        const byPath = (a: string, b: string) => a.localeCompare(b);
+
+        const files = manifest.files
+            .filter((f: any) => f.env?.server !== 'unsupported' && safe(f.path))
+            .sort((a: any, b: any) => byPath(a.path, b.path));
         for (let i = 0; i < files.length; i++) {
             const path: string = files[i].path;
             progress(`Downloading file ${i + 1} of ${files.length}…`);
-            await folder(path);
-            const at = path.lastIndexOf('/');
-            await pull(uuid, files[i].downloads[0], '/' + path.slice(0, Math.max(0, at)), path.slice(at + 1));
+            const data = await fetch(files[i].downloads[0])
+                .then((r) => (r.ok ? r.blob() : undefined))
+                .catch(() => undefined);
+            if (data) {
+                await queue(path, data);
+            } else {
+                // Hosts that block browser downloads are fetched by the node, which the panel limits heavily.
+                const at = path.lastIndexOf('/');
+                await folder(path);
+                await pull(uuid, files[i].downloads[0], '/' + path.slice(0, Math.max(0, at)), path.slice(at + 1));
+            }
         }
+        await flush();
         // Only the downloaded files are recorded: overrides can replace your own configs, so uninstall leaves them.
         await add(key, files.map((f: any) => f.path));
         // server-overrides go last so they win over the shared overrides.
         for (const prefix of ['overrides/', 'server-overrides/']) {
-            for (const e of entries.filter((e) => e.name.startsWith(prefix) && !e.name.endsWith('/'))) {
-                const path = e.name.slice(prefix.length);
+            const copies = entries
+                .filter((e) => e.name.startsWith(prefix) && !e.name.endsWith('/'))
+                .sort((a, b) => byPath(a.name, b.name));
+            for (let i = 0; i < copies.length; i++) {
+                const path = copies[i].name.slice(prefix.length);
                 if (!safe(path)) continue;
-                progress(`Copying ${path}…`);
-                await folder(path);
-                await write(uuid, '/' + path, await e.data());
+                progress(`Copying file ${i + 1} of ${copies.length}…`);
+                await queue(path, new Blob([await copies[i].data()]));
             }
+            await flush();
         }
 
         const deps = manifest.dependencies;

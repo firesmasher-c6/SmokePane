@@ -1,3 +1,4 @@
+import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useEffect, useState } from 'react';
 import { useActivityLogs } from '@/api/server/activity';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
@@ -48,7 +49,7 @@ export default () => {
             {!data && isValidating ? (
                 <Spinner centered />
             ) : !data?.items.length ? (
-                <p className={'text-sm text-center text-gray-400'}>No activity logs available for this server.</p>
+                <EmptyState icon={'History'}>No activity logs available for this server.</EmptyState>
             ) : (
                 <div className={'activity-list'}>
                     {data?.items.map((activity) => (

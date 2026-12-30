@@ -1,6 +1,6 @@
 #!/bin/sh
 # Usage: sh uninstall.sh /var/www/pterodactyl [--purge]
-# --purge also drops the splitter tables. Split servers themselves are never deleted.
+# --purge also drops the splitter and SSO link tables. Split servers themselves are never deleted.
 set -eu
 P=${1:?panel path}; B="$P/.smokepane-backup"; PURGE=${2:-}
 [ -f "$B/list" ] || { echo "No backup found. Nothing changed."; exit 1; }
@@ -8,6 +8,8 @@ cd "$P"
 if [ "$PURGE" = "--purge" ]; then
     php artisan migrate:rollback --force --path=database/migrations/2026_12_29_000000_create_smokepane_splitter_tables.php \
         || echo "Could not drop the splitter tables; they can be removed by hand."
+    php artisan migrate:reset --force --path=database/migrations/2026_12_30_000000_create_smokepane_sso_links_table.php \
+        || echo "Could not drop the SSO link table; it can be removed by hand."
 fi
 php artisan smokepane:inject --remove
 while read -r f; do
@@ -15,6 +17,7 @@ while read -r f; do
 done < "$B/list"
 rmdir app/Services/Smokepane 2>/dev/null || true
 rm -rf public/smokepane "$B"
+rm -f storage/app/smokepane-eggs.json storage/app/smokepane-rules.json storage/app/smokepane-turnstile.json
 php artisan view:clear
 php artisan route:clear
 php artisan queue:restart

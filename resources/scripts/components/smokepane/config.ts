@@ -5,9 +5,11 @@ export interface Custom {
     version: string;
     url: string;
     icon?: string;
+    tag?: string;
+    text?: string;
 }
 
-const defaults = { plugins: true, modpacks: true, versions: true, off: [] as string[], custom: [] as Custom[], logo: '', splitter: false };
+const defaults = { plugins: true, modpacks: true, versions: true, off: [] as string[], custom: [] as Custom[], logo: '', turnstile: '', splitter: false, sso: [] as { id: string; name: string }[] };
 
 export default () => {
     const [config, setConfig] = useState(defaults);

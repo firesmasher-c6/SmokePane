@@ -1,8 +1,8 @@
+import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useEffect, useState } from 'react';
 import ContentBox from '@/components/elements/ContentBox';
 import CreateApiKeyForm from '@/components/dashboard/forms/CreateApiKeyForm';
 import getApiKeys, { ApiKey } from '@/api/account/getApiKeys';
-import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faKey, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import deleteApiKey from '@/api/account/deleteApiKey';
@@ -50,7 +50,7 @@ export default () => {
                     <CreateApiKeyForm onKeyCreated={(key) => setKeys((s) => [...s!, key])} />
                 </ContentBox>
                 <ContentBox title={'API Keys'} >
-                    <SpinnerOverlay visible={loading} />
+                    
                     <Dialog.Confirm
                         title={'Delete API Key'}
                         confirm={'Delete Key'}
@@ -61,9 +61,15 @@ export default () => {
                         All requests using the <Code>{deleteIdentifier}</Code> key will be invalidated.
                     </Dialog.Confirm>
                     {keys.length === 0 ? (
-                        <p className={'account-empty'}>
-                            {loading ? 'Loading...' : 'No API keys exist for this account.'}
-                        </p>
+                        loading ? (
+<div role={'status'} aria-label={'Loading keys'} className={'space-y-2'}>
+{[0, 1, 2].map((i) => (
+<div key={i} aria-hidden className={'skeleton h-14'} />
+))}
+</div>
+) : (
+<EmptyState icon={'Key'}>{'No API keys exist for this account.'}</EmptyState>
+)
                     ) : (
                         keys.map((key, index) => (
                             <GreyRowBox

@@ -1,6 +1,6 @@
+import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useEffect } from 'react';
 import ContentBox from '@/components/elements/ContentBox';
-import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import tw from 'twin.macro';
@@ -15,7 +15,7 @@ import DeleteSSHKeyButton from '@/components/dashboard/ssh/DeleteSSHKeyButton';
 
 export default () => {
     const { clearAndAddHttpError } = useFlashKey('account');
-    const { data, isValidating, error } = useSSHKeys({
+    const { data, error } = useSSHKeys({
         revalidateOnMount: true,
         revalidateOnFocus: false,
     });
@@ -33,11 +33,17 @@ export default () => {
                     <CreateSSHKeyForm />
                 </ContentBox>
                 <ContentBox title={'SSH Keys'} >
-                    <SpinnerOverlay visible={!data && isValidating} />
+                    
                     {!data || !data.length ? (
-                        <p className={'account-empty'}>
-                            {!data ? 'Loading...' : 'No SSH Keys exist for this account.'}
-                        </p>
+                        !data ? (
+<div role={'status'} aria-label={'Loading keys'} className={'space-y-2'}>
+{[0, 1, 2].map((i) => (
+<div key={i} aria-hidden className={'skeleton h-14'} />
+))}
+</div>
+) : (
+<EmptyState icon={'Key'}>{'No SSH Keys exist for this account.'}</EmptyState>
+)
                     ) : (
                         data.map((key, index) => (
                             <GreyRowBox

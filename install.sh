@@ -28,6 +28,7 @@ fi
 php artisan optimize:clear
 php artisan smokepane:inject
 php artisan migrate --force --path=database/migrations/2026_12_29_000000_create_smokepane_splitter_tables.php
+php artisan migrate --force --path=database/migrations/2026_12_30_000000_create_smokepane_sso_links_table.php
 mkdir -p public/smokepane
 php artisan view:clear
 php artisan config:clear

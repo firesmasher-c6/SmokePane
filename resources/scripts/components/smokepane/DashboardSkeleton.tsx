@@ -11,11 +11,6 @@ export default () => (
         <Block delay={60} className={'mb-8 h-5 w-40'} />
         <div className={'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]'}>
             <div className={'min-w-0 space-y-6'}>
-                <div className={'grid grid-cols-2 gap-3 2xl:grid-cols-4'}>
-                    {[0, 70, 140, 210].map((d) => (
-                        <Block key={d} delay={d} className={'h-24 !rounded-row'} />
-                    ))}
-                </div>
                 <div className={'grid gap-4 md:grid-cols-2'}>
                     {[280, 350, 420, 490].map((d) => (
                         <Block key={d} delay={d} className={'h-40 !rounded-panel'} />

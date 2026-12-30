@@ -8,11 +8,16 @@ import CommandPalette from '@/components/smokepane/CommandPalette';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import { LogOut, Menu, PanelClose, PanelOpen, Search, X } from '@/components/smokepane/Icons';
 
+// The company name set in Admin → Settings.
+const useCompanyName = () => useStoreState((state: ApplicationStore) => state.settings.data?.name || 'Pterodactyl');
+
 export const Brand = () => {
+    const name = useCompanyName();
+
     return (
         <Link to={'/'} className={'flex items-center gap-2.5 no-underline'}>
             <BrandLogo size={28} />
-            <span className={'brand-text font-display text-lg font-bold tracking-tight'}>Pterodactyl</span>
+            <span className={'brand-text font-display text-lg font-bold tracking-tight'}>{name}</span>
         </Link>
     );
 };
@@ -27,6 +32,7 @@ const read = () => {
 
 export default ({ nav, children }: { nav: (collapsed: boolean) => React.ReactNode; children: React.ReactNode }) => {
     const user = useStoreState((state: ApplicationStore) => state.user.data!);
+    const name = useCompanyName();
     const { pathname } = useLocation();
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState(false);
@@ -123,7 +129,9 @@ export default ({ nav, children }: { nav: (collapsed: boolean) => React.ReactNod
             <div className={'flex min-w-0 flex-col lg:min-h-screen'}>
                 <main className={'app-main flex-1'}>{children}</main>
                 <footer className={'app-footer'}>
-                    <span>© {new Date().getFullYear()} Pterodactyl</span>
+                    <span>
+                        © {new Date().getFullYear()} {name}
+                    </span>
                     <Link to={'/account'}>Account</Link>
                 </footer>
             </div>

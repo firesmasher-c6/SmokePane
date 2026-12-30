@@ -60,7 +60,7 @@ export default ({ onClose }: { onClose: () => void }) => {
         return [...pages.filter((i) => i.label.toLowerCase().includes(needle)), ...found];
     }, [servers, query]);
 
-    useEffect(() => setIndex(0), [query]);
+    useEffect(() => setIndex(0), [query, servers]);
     useEffect(() => {
         list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
     }, [index]);

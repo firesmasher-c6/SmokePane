@@ -1,3 +1,4 @@
+import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useStoreState } from 'easy-peasy';
@@ -14,50 +15,11 @@ import PageContentBlock from '@/components/elements/PageContentBlock';
 import Pagination from '@/components/elements/Pagination';
 import useFlash from '@/plugins/useFlash';
 import { usePersistedState } from '@/plugins/usePersistedState';
-import { bytesToString, mbToBytes } from '@/lib/formatters';
-import Meter from '@/components/smokepane/Meter';
 import { LayoutGrid, List, Search } from '@/components/smokepane/Icons';
 
 type Filter = 'all' | 'running' | 'offline' | 'blocked';
 const FILTERS: Record<Filter, string> = { all: 'All', running: 'Active', offline: 'Stopped', blocked: 'Unavailable' };
 const kind = (state: string): Filter => (state === 'running' || state === 'starting' ? 'running' : state === 'offline' || state === 'stopping' ? 'offline' : 'blocked');
-
-const history = { mem: [] as number[], cpu: [] as number[], at: 0 };
-const push = (arr: number[], v: number) => {
-    arr.push(v);
-    if (arr.length > 60) arr.shift();
-};
-
-function Spark({ title, value, sub, data, max }: { title: string; value: string; sub: string; data: number[]; max: number }) {
-    const w = 300;
-    const h = 64;
-    const top = Math.max(max, ...data, 1);
-    const pts = data.map((v, i) => [(i / Math.max(1, data.length - 1)) * w, h - 3 - (v / top) * (h - 8)] as const);
-    const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-    return (
-        <section className={'glass flex flex-col gap-3 rounded-panel p-5'} aria-label={title}>
-            <div className={'flex items-baseline justify-between gap-3'}>
-                <h3 className={'text-sm font-medium text-mute'}>{title}</h3>
-                <span className={'text-xs text-mute'}>{sub}</span>
-            </div>
-            <p className={'font-mono text-2xl font-semibold tabular-nums'}>{value}</p>
-            <div className={'relative h-16'}>
-                {data.length < 2 ? (
-                    <p className={'absolute inset-0 flex items-center text-xs text-mute'}>Collecting data…</p>
-                ) : (
-                    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio={'none'} className={'h-full w-full'}>
-                        <polygon points={`0,${h} ${line} ${w},${h}`} fill={'rgb(255 255 255 / 0.08)'} />
-                        <polyline points={line} fill={'none'} stroke={'rgb(250 250 250 / 0.85)'} strokeWidth={1.5} vectorEffect={'non-scaling-stroke'} strokeLinejoin={'round'} />
-                    </svg>
-                )}
-            </div>
-            <div className={'flex justify-between text-xs text-mute'} aria-hidden>
-                <span>10 min ago</span>
-                <span>Now</span>
-            </div>
-        </section>
-    );
-}
 
 export default () => {
     const { search } = useLocation();
@@ -93,11 +55,6 @@ export default () => {
             const next: Record<string, ServerStats> = {};
             results.forEach((r) => r && (next[r[0]] = r[1]));
             setStats(next);
-            if (Date.now() - history.at >= 9500) {
-                history.at = Date.now();
-                push(history.mem, Object.values(next).reduce((n, s) => n + s.memoryUsageInBytes, 0) / 1048576);
-                push(history.cpu, Object.values(next).reduce((n, s) => n + s.cpuUsagePercent, 0));
-            }
         });
     }, [ids]);
 
@@ -110,8 +67,6 @@ export default () => {
 
     useEffect(() => {
         setPage(1);
-        history.mem.length = history.cpu.length = 0;
-        history.at = 0;
     }, [showAdmin]);
 
     useEffect(() => {
@@ -129,14 +84,6 @@ export default () => {
 
     const kinds = all.map((s) => kind(stateOf(s, stats[s.uuid])));
     const count = (f: Filter) => (f === 'all' ? all.length : kinds.filter((k) => k === f).length);
-    const usage = Object.values(stats);
-    const memUsed = usage.reduce((n, s) => n + s.memoryUsageInBytes, 0);
-    const cpuUsed = usage.reduce((n, s) => n + s.cpuUsagePercent, 0);
-    const diskUsed = usage.reduce((n, s) => n + s.diskUsageInBytes, 0);
-    const memLimit = all.reduce((n, s) => n + s.limits.memory, 0);
-    const cpuLimit = all.reduce((n, s) => n + s.limits.cpu, 0);
-    const diskLimit = all.reduce((n, s) => n + s.limits.disk, 0);
-    const nodes = Array.from(new Set(all.map((s) => s.node)));
     const total = servers?.pagination.total ?? 0;
     const noun = (n: number) => (n === 1 ? 'server' : 'servers');
 
@@ -176,74 +123,6 @@ export default () => {
             )}
             <div className={'grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-stretch'}>
                 <div className={'min-w-0 space-y-6'}>
-                    <section>
-                        <div className={'mb-4 flex flex-wrap items-end justify-between gap-3'}>
-                            <div>
-                                <h2>Your servers at a glance</h2>
-                                <p className={'mt-1 text-sm text-mute'}>Live status of the servers on this page.</p>
-                            </div>
-                        </div>
-                        <dl className={'stats'} data-narrow>
-                            <div>
-                                <dt>Active</dt>
-                                <dd>{count('running')}</dd>
-                                <small>of {all.length} {noun(all.length)}</small>
-                            </div>
-                            <div>
-                                <dt>Stopped</dt>
-                                <dd>{count('offline')}</dd>
-                                <small>{count('offline') ? 'Ready to start' : 'Nothing is down'}</small>
-                            </div>
-                            <div>
-                                <dt>Unavailable</dt>
-                                <dd>{count('blocked')}</dd>
-                                <small>{count('blocked') ? 'Installing, suspended or busy' : 'All clear'}</small>
-                            </div>
-                            <div>
-                                <dt>Memory in use</dt>
-                                <dd>{Math.round(memUsed / 1048576)} MB</dd>
-                                <small>{count('running') ? `by ${count('running')} running ${noun(count('running'))}` : 'No server is running'}</small>
-                            </div>
-                        </dl>
-                    </section>
-
-                    <section className={'space-y-4'}>
-                        <div>
-                            <h2>Live usage</h2>
-                            <p className={'mt-1 text-sm text-mute'}>Combined across the servers on this page.</p>
-                        </div>
-                        <div className={'grid gap-4 md:grid-cols-2'}>
-                            <Spark title={'Memory'} value={bytesToString(memUsed)} sub={memLimit ? `of ${memLimit} MB` : 'unlimited'} data={history.mem} max={memLimit} />
-                            <Spark title={'CPU'} value={`${cpuUsed.toFixed(1)}%`} sub={cpuLimit ? `of ${cpuLimit}%` : 'unlimited'} data={history.cpu} max={cpuLimit} />
-                        </div>
-                    </section>
-
-                    {nodes.length > 0 && (
-                        <section>
-                            <h2 className={'mb-4'}>Nodes</h2>
-                            <ul className={'grid grid-cols-[repeat(auto-fit,minmax(16rem,1fr))] gap-4'}>
-                                {nodes.map((node) => {
-                                    const mine = all.filter((s) => s.node === node);
-                                    const running = mine.filter((s) => stats[s.uuid]?.status === 'running').length;
-                                    const cpu = mine.reduce((n, s) => n + (stats[s.uuid]?.cpuUsagePercent || 0), 0);
-                                    const mem = mine.reduce((n, s) => n + (stats[s.uuid]?.memoryUsageInBytes || 0), 0);
-                                    const cpuMax = mine.reduce((n, s) => n + s.limits.cpu, 0);
-                                    const memMax = mbToBytes(mine.reduce((n, s) => n + s.limits.memory, 0));
-                                    return (
-                                        <li key={node} className={'glass space-y-4 rounded-panel p-5'}>
-                                            <div className={'flex items-center justify-between gap-3'}>
-                                                <h3 className={'min-w-0 truncate font-mono text-sm'}>{node}</h3>
-                                                <span className={'shrink-0 text-xs text-mute'}>{running} of {mine.length} running</span>
-                                            </div>
-                                            <Meter label={'CPU'} value={cpu} max={cpuMax || 100} text={`${cpu.toFixed(1)}%${cpuMax ? ` of ${cpuMax}%` : ''}`} />
-                                            <Meter label={'Memory'} value={mem} max={memMax} text={`${bytesToString(mem)}${memMax ? ` of ${bytesToString(memMax)}` : ''}`} />
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </section>
-                    )}
-
                     <section>
                         <div className={'mb-4 flex flex-wrap items-center gap-3'}>
                             <h2 className={'mr-auto'}>Your servers</h2>
@@ -297,9 +176,9 @@ export default () => {
                                             ))}
                                         </ul>
                                     ) : (
-                                        <div className={'glass rounded-panel px-6 py-12 text-center text-sm text-mute'}>
+                                        <EmptyState icon={'Server'}>
                                             {items.length ? 'No servers match your filter.' : 'There are no servers to show.'}
-                                        </div>
+                                        </EmptyState>
                                     );
                                 }}
                             </Pagination>
@@ -326,14 +205,6 @@ export default () => {
                                 </ul>
                             )}
                         </div>
-                    </section>
-                    <section className={'glass space-y-5 rounded-panel p-5'}>
-                        <h2 className={'text-sm font-medium text-mute'}>Your limits</h2>
-                        <Meter label={'Storage'} value={diskUsed} max={mbToBytes(diskLimit)} text={`${bytesToString(diskUsed)}${diskLimit ? ` of ${bytesToString(mbToBytes(diskLimit))}` : ''}`} />
-                        <Meter label={'Memory'} value={memUsed} max={mbToBytes(memLimit)} text={`${bytesToString(memUsed)}${memLimit ? ` of ${bytesToString(mbToBytes(memLimit))}` : ''}`} />
-                        <p className={'text-xs text-mute'}>
-                            {count('running') ? `${count('running')} of your ${noun(all.length)} running.` : 'None of your servers are running.'}
-                        </p>
                     </section>
                 </aside>
             </div>

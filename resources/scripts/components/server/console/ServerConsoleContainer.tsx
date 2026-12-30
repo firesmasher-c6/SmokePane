@@ -203,13 +203,13 @@ const ServerConsoleContainer = () => {
                     <Details stats={stats} />
                 </div>
             </div>
-            <Spinner.Suspense>
+            <Spinner.Suspense size={'small'}>
                 <Console />
             </Spinner.Suspense>
             <section className={'mt-10'}>
                 <h2 className={'mb-4'}>Resource graphs</h2>
                 <div className={'grid grid-cols-1 gap-4 md:grid-cols-3'}>
-                    <Spinner.Suspense>
+                    <Spinner.Suspense size={'small'}>
                         <StatGraphs />
                     </Spinner.Suspense>
                 </div>

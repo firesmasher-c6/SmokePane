@@ -1,3 +1,4 @@
+import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
@@ -162,7 +163,7 @@ export default () => {
             </div>
             {error && <p role={'alert'}>{error}</p>}
             {data.is_split ? (
-                <p className={'account-empty'}>This server is a split. Manage it from its main server.</p>
+                <EmptyState icon={'Layers'}>This server is a split. Manage it from its main server.</EmptyState>
             ) : (
                 <>
                     <dl className={'split-totals'}>
@@ -204,9 +205,9 @@ export default () => {
                         </li>
                     </ul>
                     {!data.splits.length ? (
-                        <p className={'account-empty'}>
+                        <EmptyState icon={'Layers'}>
                             {data.limit ? 'No splits yet. Create one to divide this server.' : 'No splits are assigned to this server. Ask an administrator.'}
-                        </p>
+                        </EmptyState>
                     ) : (
                         <ul className={'space-y-2'}>
                             {data.splits.map((s) => (

@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import EmptyState from '@/components/smokepane/EmptyState';
+import React, { useEffect, useMemo, useState } from 'react';
 import * as I from '@/components/smokepane/Icons';
 import InstallModal, { Build } from './InstallModal';
 import { explain } from './lib';
@@ -48,6 +49,8 @@ export default ({ sources, releases, install, installed, uninstall, kind }: Prop
     const [picked, setPicked] = useState<Project>();
     const [error, setError] = useState('');
     const [attempt, setAttempt] = useState(0);
+    // One release list per opened project, kept across re-renders.
+    const releaseList = useMemo(() => picked && picker(() => releases(picked, source)), [picked]);
     const Kind = kind === 'plugin' ? I.Puzzle : I.Package;
 
     const remove = (key: string) => {
@@ -101,7 +104,7 @@ export default ({ sources, releases, install, installed, uninstall, kind }: Prop
                     ))}
                 </div>
             ) : !items.length ? (
-                <p className={'text-mute'}>Nothing found. Try another search.</p>
+                <EmptyState icon={'Search'}>Nothing found. Try another search.</EmptyState>
             ) : (
                 <ul className={'addon-list glass divide-y divide-white/[0.07] overflow-hidden rounded-panel'}>
                     {items.map((p) => (
@@ -161,7 +164,7 @@ export default ({ sources, releases, install, installed, uninstall, kind }: Prop
                                 : 'Install this modpack? Files with the same names are overwritten, so back up first.'}
                         </p>
                     }
-                    picker={picker(() => releases(picked, source))}
+                    picker={releaseList!}
                     run={(progress, version, build) => install(picked, build, progress, version, `${source}:${picked.id}`)}
                     onClose={() => setPicked(undefined)}
                 />
