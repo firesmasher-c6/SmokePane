@@ -1,4 +1,4 @@
-# Smokepane 1.3.0
+# Smokepane 1.2.0
 
 A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 
