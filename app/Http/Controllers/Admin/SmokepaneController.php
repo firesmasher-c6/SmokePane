@@ -17,7 +17,7 @@ use Pterodactyl\Exceptions\DisplayException;
 
 class SmokepaneController extends Controller
 {
-    public const VERSION = '1.3.0';
+    public const VERSION = '1.3.1';
 
     public const BUILTIN = ['Paper', 'Folia', 'Velocity', 'Purpur', 'Vanilla', 'Snapshot', 'Fabric',
         'Leaf', 'DivineMC', 'Canvas', 'Leaves', 'Pufferfish', 'ASPaper', 'Mohist', 'Arclight', 'Sponge', 'BungeeCord', 'Waterfall'];

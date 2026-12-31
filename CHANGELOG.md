@@ -1,11 +1,34 @@
 # Changelog
 
+## 1.3.1
+
+### Changed
+- Server cards are more compact, with the status beside the server name
+- Privacy blur is lighter, and console lines are only blurred with the new **Console output** option (off by default)
+- **Privacy Settings** is only in the sidebar on the dashboard
+- A new split can use any egg in the main server's nest while the egg changer is on. This replaces the **Extra server types** setting
+- The admin panel footer matches the client dashboard footer
+- New screenshots showing the default and a customized look
+
+### Fixed
+- Dashboard cards and split rows only show the power and console buttons you have permission to use
+- Failed start, stop and restart requests now show an error
+- A server whose stats have not loaded shows as Unknown instead of Offline
+- Stats refresh after an install or transfer finishes, without reloading the page
+- Creating a split from an egg that inherits its startup command
+- The server importer refuses shared (`100.64.0.0/10`) addresses
+- Privacy blur no longer hides long blocks of text, and usernames only match as whole words
+- Admin Roles: the **Save roles** button no longer sits on a solid black bar
+- Recent activity no longer runs off shorter screens
+
+### Upgrading
+Run `install.sh` again, then run `yarn build:production`.
+
 ## 1.3.0
 
 ### Added
 - Pin servers to the top of the dashboard (saved per browser)
 - **Shared** tag on servers shared with you
-- **Console output** option in Privacy Settings, off by default, to blur console lines
 - Drop-down on a main server's card listing its splits, with start, stop and console buttons
 - CPU, RAM and disk bars on dashboard server cards
 - Live CPU and memory graph in the console's Uptime card
@@ -15,19 +38,12 @@
 
 ### Changed
 - The dashboard shows all your own and shared servers on one page, with your own above shared ones
-- Server cards are redesigned and more compact, with the status beside the server name, and long node names wrap instead of stretching a tag
-- Privacy blur is lighter
-- **Privacy Settings** is only in the sidebar on the dashboard
-- Server Splitter: a new split can use any egg in the main server's nest, replacing the **Extra server types** setting
+- Server cards are redesigned, and long node names wrap instead of stretching a tag
 - Two-factor page: segmented code and recovery code boxes that submit when filled
 - Login card restyled, with colored logos on the sign-in provider buttons
 - Modals and popups in the client area and admin panel share one style, with aligned close buttons
 
 ### Fixed
-- Dashboard cards and split rows only show the start, restart, stop and console buttons you have permission to use
-- Privacy blur no longer hides console output by default or long blocks of text, and usernames only match as whole words
-- Admin Roles: the **Save roles** button no longer sits on a solid black bar
-- The admin panel footer now matches the client dashboard footer
 - Schedule form: cron fields line up when a label wraps, and the switch rows run full width
 
 ### Removed

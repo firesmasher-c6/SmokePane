@@ -34,7 +34,7 @@ const getAllServers = async (): Promise<Entry[]> => {
 
 type Filter = 'all' | 'running' | 'offline' | 'blocked';
 const FILTERS: Record<Filter, string> = { all: 'All', running: 'Active', offline: 'Stopped', blocked: 'Unavailable' };
-const kind = (state: string): Filter => (state === 'running' || state === 'starting' ? 'running' : state === 'offline' || state === 'stopping' ? 'offline' : 'blocked');
+const kind = (state: string): Filter => (state === 'running' || state === 'starting' ? 'running' : state === 'offline' || state === 'stopping' ? 'offline' : state === 'unknown' ? 'all' : 'blocked');
 
 export default () => {
     const { clearFlashes, clearAndAddHttpError } = useFlash();
@@ -47,7 +47,10 @@ export default () => {
     const pinned = new Set(pins || []);
     const [opened, setOpened] = useState<Record<string, boolean>>({});
 
-    const { data: servers, error } = useSWR<Entry[]>(['/api/client/servers', uuid, 'dashboard'], getAllServers);
+    const { data: servers, error } = useSWR<Entry[]>(['/api/client/servers', uuid, 'dashboard'], getAllServers, {
+        // Picks up finished installs and transfers without a page reload.
+        refreshInterval: 30000,
+    });
     const { data: parents } = useSWR<Record<string, string>>(['/api/client/smokepane/split-map', uuid], () =>
         http.get('/api/client/smokepane/split-map').then(({ data }) => data.splits)
     );
@@ -55,7 +58,8 @@ export default () => {
     const { data: activity } = useActivityLogs({ page: 1, sorts: { timestamp: -1 } });
 
     const all = (servers || []).map((e) => e.server);
-    const ids = all.map((s) => s.uuid).join();
+    // Includes each status, so the stats timer restarts when one changes.
+    const ids = all.map((s) => [s.uuid, s.status, s.isTransferring, s.isNodeUnderMaintenance].join(':')).join();
 
     const load = useCallback(() => {
         const list = all.filter((s) => !s.status && !s.isTransferring && !s.isNodeUnderMaintenance);
@@ -222,7 +226,7 @@ export default () => {
                 </div>
 
                 <aside className={'flex min-w-0 flex-col gap-6'}>
-                    <section className={'glass relative h-[36rem] rounded-panel xl:h-auto xl:min-h-[max(40rem,calc(100dvh-14rem))] xl:flex-1'}>
+                    <section className={'glass relative h-[36rem] overflow-hidden rounded-panel xl:h-auto xl:min-h-[max(24rem,calc(100dvh-14rem))] xl:flex-1'}>
                         <div className={'absolute inset-0 overflow-y-auto p-4'}>
                             <h2 className={'mb-3 px-1 text-sm font-medium text-mute'}>Recent activity</h2>
                             {!activity?.items.length ? (

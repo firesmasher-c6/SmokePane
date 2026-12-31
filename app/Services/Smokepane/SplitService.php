@@ -52,8 +52,12 @@ class SplitService
 
     public static function eggs(Server $parent)
     {
-        // Every egg in the main server's nest, with its own type first so the form starts on it.
-        return Egg::query()->where('nest_id', $parent->nest_id)->orderBy('name')->get()
+        // The main server's own type comes first so the form starts on it. The rest of its nest
+        // is offered only while owners are allowed to change eggs.
+        $any = (bool) \Pterodactyl\Http\Controllers\Admin\SmokepaneController::config()['eggchange'];
+
+        return Egg::query()->where('nest_id', $parent->nest_id)
+            ->when(!$any, fn ($query) => $query->where('id', $parent->egg_id))->orderBy('name')->get()
             ->sortByDesc(fn (Egg $egg) => $egg->id === $parent->egg_id)->values();
     }
 
@@ -124,6 +128,12 @@ class SplitService
             $taken['allocation_limit'] = min((int) $parent->allocation_limit, count($ports));
 
             $same = $egg->id === $parent->egg_id;
+            // An egg may inherit its startup command from another egg.
+            $startup = $same ? $parent->startup : ($egg->startup ?: optional($egg->configFrom)->startup);
+            $images = array_values((array) $egg->docker_images);
+            if (!$startup || (!$same && !$images)) {
+                throw new DisplayException('That server type is missing a Docker image or startup command. Ask an administrator.');
+            }
             $environment = $same
                 ? $parent->variables->mapWithKeys(fn ($v) => [$v->env_variable => $v->server_value ?? $v->default_value])->all()
                 : $egg->variables()->pluck('default_value', 'env_variable')->all();
@@ -138,8 +148,8 @@ class SplitService
                     'allocation_additional' => array_slice($ports, 1),
                     'egg_id' => $egg->id,
                     'nest_id' => $egg->nest_id,
-                    'startup' => $same ? $parent->startup : $egg->startup,
-                    'image' => $same ? $parent->image : array_values($egg->docker_images)[0],
+                    'startup' => $startup,
+                    'image' => $same ? $parent->image : $images[0],
                     'environment' => $environment,
                     'swap' => 0,
                     'io' => $parent->io,

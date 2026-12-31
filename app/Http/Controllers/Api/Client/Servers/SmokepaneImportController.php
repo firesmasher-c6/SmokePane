@@ -29,7 +29,9 @@ class SmokepaneImportController extends ClientApiController
         ]);
         // Connect to the checked address, so the panel cannot be pointed at its own network.
         $ip = gethostbyname($data['host']);
-        if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+        // 100.64.0.0/10 is shared address space, which the filter lets through.
+        $shared = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && (ip2long($ip) & 0xFFC00000) === ip2long('100.64.0.0');
+        if ($shared || !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
             throw new DisplayException('That host cannot be used. Enter a public SFTP address.');
         }
         try {

@@ -23,7 +23,7 @@
                     </div>
                 @endforeach
             </div>
-            <p class="help-block">Minimums apply to every split and to what the main server keeps. Servers with unlimited (0) memory, CPU or disk cannot be split. A split can use any server type in the main server’s nest.</p>
+            <p class="help-block">Minimums apply to every split and to what the main server keeps. Servers with unlimited (0) memory, CPU or disk cannot be split. A split can use the main server’s type, or any type in its nest while the egg changer is on.</p>
         </div>
         <div class="box-footer"><button type="submit" class="btn btn-primary pull-right">Save settings</button></div>
     </div>

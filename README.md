@@ -1,4 +1,4 @@
-# Smokepane 1.3.0
+# Smokepane 1.3.1
 
 A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 
@@ -100,7 +100,7 @@ Network figures come from Wings. A replacement node that does not measure traffi
 The two-factor page takes the 6-digit code or a 10-character recovery code in separate boxes, supports paste and autofill, and submits when the last character is entered.
 
 ## Updates
-**Admin > Overview** shows the installed Smokepane version and tells you when [a newer release](https://github.com/firesmasher-c6/SmokePane/releases) is on GitHub. The panel server asks `api.github.com` and remembers the answer for 6 hours. Release tags are the theme version, such as `1.3.0`. Nothing is updated automatically.
+**Admin > Overview** shows the installed Smokepane version and tells you when [a newer release](https://github.com/firesmasher-c6/SmokePane/releases) is on GitHub. The panel server asks `api.github.com` and remembers the answer for 6 hours. Release tags are the theme version, such as `1.3.1`. Nothing is updated automatically.
 
 ## Panel Appearance
 Open **Admin > Panel Appearance**. Pick a preset or set the background, menu, sidebar, panel tint, text, accent and button colors, corner rounding, tint strength, blur, glow and font. You can also add a background image (`https://` URL) and custom CSS. **Save appearance** applies it to the client area and login page; users see it on their next page load. **Reset to default** restores the original look. The admin panel follows the background, menu, text and corner settings. Images hosted elsewhere are loaded directly by each visitor's browser.
@@ -190,7 +190,7 @@ Rules apply only to users with a linked account. They are checked every five min
 2. Give the main server enough extra ports. Each split uses one port, plus its "Extra ports" value.
 3. On a server, open **Manage > Splitter**.
 
-A split can use any server type (egg) in the main server's nest.
+A split can use the main server's type (egg), or any egg in its nest while the egg changer is on.
 
 Only the server owner or an administrator can manage splits. Splits stay on the main server's node, are suspended and unsuspended with it, and cannot be split again.
 

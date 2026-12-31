@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import useSWR from 'swr';
+import useFlash from '@/plugins/useFlash';
 import getServer, { Server } from '@/api/server/getServer';
 import { ServerStats } from '@/api/server/getServerResourceUsage';
 import http from '@/api/http';
@@ -9,7 +10,7 @@ import { Play, Restart, Server as ServerIcon, Square, Terminal } from '@/compone
 
 export const stateOf = (server: Server, stats?: ServerStats): string =>
     server.status ||
-    (server.isTransferring ? 'transferring' : server.isNodeUnderMaintenance ? 'maintenance' : stats?.isSuspended ? 'suspended' : stats?.status || 'offline');
+    (server.isTransferring ? 'transferring' : server.isNodeUnderMaintenance ? 'maintenance' : !stats ? 'unknown' : stats.isSuspended ? 'suspended' : stats.status || 'offline');
 
 const badge = (state: string) =>
     state === 'suspended' || state === 'install_failed' || state === 'reinstall_failed' ? 'expired' : state === 'running' || state === 'offline' || state === 'starting' || state === 'stopping' ? state : 'queued';
@@ -37,16 +38,18 @@ interface Props {
 
 export default ({ server, stats, list, reload, shared, pinned, onPin, splits = 0, open = false, onToggle, children }: Props) => {
     const [busy, setBusy] = useState(false);
+    const { clearFlashes, clearAndAddHttpError } = useFlash();
     const can = useCan(server.uuid, shared);
     const blocked = !!server.status || server.isTransferring || server.isNodeUnderMaintenance || !!stats?.isSuspended;
     const state = stateOf(server, stats);
 
     const power = (signal: 'start' | 'stop' | 'restart') => {
         setBusy(true);
+        clearFlashes('dashboard');
         http.post(`/api/client/servers/${server.uuid}/power`, { signal })
             .then(() => new Promise((resolve) => setTimeout(resolve, 1500)))
             .then(reload)
-            .catch(console.error)
+            .catch((error) => clearAndAddHttpError({ key: 'dashboard', error }))
             .then(() => setBusy(false));
     };
 
@@ -119,9 +122,10 @@ export default ({ server, stats, list, reload, shared, pinned, onPin, splits = 0
         </div>
     );
     const stopped = state === 'offline' || blocked;
+    const known = state !== 'unknown';
     const canStart = stopped && can('control.start');
-    const canRestart = !stopped && can('control.restart');
-    const canStop = !stopped && can('control.stop');
+    const canRestart = known && !stopped && can('control.restart');
+    const canStop = known && !stopped && can('control.stop');
     const canConsole = can('control.console');
     const controls = (canStart || canRestart || canStop || canConsole) && (
         <div className={'sp-server-actions'}>
@@ -182,6 +186,7 @@ export default ({ server, stats, list, reload, shared, pinned, onPin, splits = 0
 
 export const SplitRow = ({ server, stats, reload, shared }: Pick<Props, 'server' | 'stats' | 'reload' | 'shared'>) => {
     const [busy, setBusy] = useState(false);
+    const { clearFlashes, clearAndAddHttpError } = useFlash();
     const can = useCan(server.uuid, shared);
     const blocked = !!server.status || server.isTransferring || server.isNodeUnderMaintenance || !!stats?.isSuspended;
     const state = stateOf(server, stats);
@@ -189,10 +194,11 @@ export const SplitRow = ({ server, stats, reload, shared }: Pick<Props, 'server'
 
     const power = (signal: 'start' | 'stop') => {
         setBusy(true);
+        clearFlashes('dashboard');
         http.post(`/api/client/servers/${server.uuid}/power`, { signal })
             .then(() => new Promise((resolve) => setTimeout(resolve, 1500)))
             .then(reload)
-            .catch(console.error)
+            .catch((error) => clearAndAddHttpError({ key: 'dashboard', error }))
             .then(() => setBusy(false));
     };
 
@@ -209,7 +215,7 @@ export const SplitRow = ({ server, stats, reload, shared }: Pick<Props, 'server'
                 </p>
             </div>
             <span aria-hidden className={'sp-dot'} data-ok={state === 'running'} />
-            {can(stopped ? 'control.start' : 'control.stop') && (
+            {state !== 'unknown' && can(stopped ? 'control.start' : 'control.stop') && (
                 <button
                     type={'button'}
                     className={'btn btn-sm !px-2.5'}
