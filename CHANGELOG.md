@@ -1,18 +1,5 @@
 # Changelog
 
-## Unreleased
-
-When updating, run `install.sh` again, then `yarn build:production`.
-
-### Changed
-- **Console**: the power buttons are centred in their card
-- **Egg changer**: the egg list is a dropdown that shows each egg’s logo
-- **Look**: client and admin cards share one frosted glass surface, tinted to stay readable
-- **Admin > Add-ons**: redesigned with tabs, icons and one searchable picker for which nests and eggs get each feature
-- **Databases**: Export, Import and phpMyAdmin are now icon buttons inside each database's card
-- **Admin > Add-ons**: phpMyAdmin is saved with **Save changes**; its separate save button is gone
-- **phpMyAdmin**: the setup guide is in the settings card, hidden behind **Setup guide**
-
 ## 1.5.0
 
 When updating, run `install.sh` again, then `yarn build:production`.
@@ -25,6 +12,15 @@ When updating, run `install.sh` again, then `yarn build:production`.
 - Mark the phpMyAdmin sign-on cookie secure behind HTTPS proxies
 - Check the 100 MB import limit before uploading
 - Removed an unused phpMyAdmin admin route
+
+### Changed
+- **Console**: the power buttons are centred in their card
+- **Egg changer**: the egg list is a dropdown that shows each egg’s logo
+- **Look**: client and admin cards share one frosted glass surface, tinted to stay readable
+- **Admin > Add-ons**: redesigned with tabs, icons and one searchable picker for which nests and eggs get each feature
+- **Databases**: Export, Import and phpMyAdmin are now icon buttons inside each database's card
+- **Admin > Add-ons**: phpMyAdmin is saved with **Save changes**; its separate save button is gone
+- **phpMyAdmin**: the setup guide is in the settings card, hidden behind **Setup guide**
 
 ## 1.4.0
 
