@@ -84,6 +84,12 @@ export default ({ onClose }: { onClose: () => void }) => {
                 <Search size={18} className={'text-mute'} />
                 <input
                     autoFocus
+                    role={'combobox'}
+                    aria-label={'Search servers and pages'}
+                    aria-expanded
+                    aria-autocomplete={'list'}
+                    aria-controls={'sp-palette-list'}
+                    aria-activedescendant={items[index] ? `sp-palette-${index}` : undefined}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={'Search servers and pages…'}
@@ -103,13 +109,15 @@ export default ({ onClose }: { onClose: () => void }) => {
                 />
                 <kbd className={'kbd'}>Esc</kbd>
             </div>
-            <div ref={list} role={'listbox'} className={'max-h-[50vh] overflow-y-auto p-2'}>
+            <div ref={list} id={'sp-palette-list'} aria-label={'Results'} role={'listbox'} className={'max-h-[50vh] overflow-y-auto p-2'}>
                 {!items.length && <p className={'px-3 py-8 text-center text-sm text-mute'}>Nothing matches “{query}”.</p>}
                 {items.map((item, n) => (
                     <button
                         key={item.to}
                         type={'button'}
                         role={'option'}
+                        id={`sp-palette-${n}`}
+                        tabIndex={-1}
                         aria-selected={n === index}
                         className={'palette-row'}
                         onMouseMove={() => setIndex(n)}

@@ -10,7 +10,7 @@
 
 @section('content')
 <style>
-    .an { max-width: 880px; }
+    .an { width: 100%; }
     .an label { display: grid; gap: 6px; margin: 0; min-width: 0; }
     .an-card { display: grid; gap: 14px; margin-bottom: 16px; padding: 20px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--panel); }
     .an-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; align-items: start; }

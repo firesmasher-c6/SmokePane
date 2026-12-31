@@ -47,7 +47,7 @@ class SsoRules
             'token' => $token !== '' ? Crypt::encryptString($token) : $old['token'],
             'secret' => $secret !== '' ? Crypt::encryptString($secret) : $old['secret'],
             'rules' => $rules,
-        ]));
+        ]), 0600);
         File::chmod(self::file(), 0600);
     }
 
@@ -120,7 +120,7 @@ class SsoRules
                     $request = Http::withHeaders([
                         'Authorization' => 'Bot ' . Crypt::decryptString($config['token']),
                         // Discord may block requests without this User-Agent format.
-                        'User-Agent' => 'DiscordBot (' . config('app.url') . ', 1.3.1)',
+                        'User-Agent' => 'DiscordBot (' . config('app.url') . ', 1.4.0)',
                     ])->timeout(5);
                     $response = $want ? $request->withBody('', 'application/json')->put($url) : $request->delete($url);
                     // 10007: not in the Discord server yet. Try again later.

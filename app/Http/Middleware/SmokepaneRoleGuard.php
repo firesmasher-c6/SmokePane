@@ -119,6 +119,10 @@ class SmokepaneRoleGuard
                 $target = User::query()->find($target);
             }
             abort_if($target?->root_admin || $request->boolean('root_admin'), 403, 'Only a super admin can create or change administrators.');
+            if ($target instanceof User && !$request->isMethod('DELETE') && !Roles::can($user, 'servers.access')) {
+                $email = $request->input('email');
+                abort_if($request->filled('password') || ($email !== null && strcasecmp($email, $target->email) !== 0), 403, 'Your admin role cannot change sign-in details.');
+            }
         }
         if (!Roles::can($user, 'servers.access')) {
             abort_if((int) $request->input('owner_id') === $user->id, 403, 'Your admin role cannot give you other servers.');
@@ -165,7 +169,7 @@ class SmokepaneRoleGuard
         $subuser = Subuser::query()->where('user_id', $user->id)->where('server_id', $server?->id)->first();
         abort_unless($subuser && in_array('file.sftp', $subuser->permissions, true), 403, 'You do not have access to this server.');
         // Replace the full admin permissions with what was actually shared.
-        $data['permissions'] = $subuser->permissions;
+        $data['permissions'] = \Pterodactyl\Services\Smokepane\WipeLock::locked($server) ? ['websocket.connect'] : $subuser->permissions;
 
         return response()->json($data);
     }

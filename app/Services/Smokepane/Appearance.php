@@ -100,6 +100,9 @@ class Appearance
             $veil = 'rgb(' . self::rgb($c['bg']) . ' / 0.72)';
             $css .= "body .wrapper .content-wrapper { background: linear-gradient($veil, $veil), url(\"{$c['image']}\") center / cover fixed !important; }\n"
                 . "body .skin-blue .wrapper, body .wrapper { background: transparent !important; }\n";
+            $solid = 'rgb(' . self::rgb($c['surface']) . ' / 0.92)';
+            $css .= "body .wrapper .content :is(.box, .small-box, .info-box, .nav-tabs-custom, .callout, form.ax, form.an, form.rl, div.sr) { background: $solid !important; }\n"
+                . "body .wrapper .content :is(form.ax, form.an, form.rl, div.sr) { padding: 20px; border: 1px solid var(--line); border-radius: var(--r-panel, 16px); }\n";
         }
 
         return $css;

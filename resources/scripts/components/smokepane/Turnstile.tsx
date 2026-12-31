@@ -34,7 +34,7 @@ export default ({ siteKey }: { siteKey: string }) => {
 
         // A token works once, so ask for a new one after each attempt.
         const reset = (url?: string) => {
-            if (id !== undefined && /\/auth\/(login|password)$/.test(url || '')) {
+            if (id !== undefined && /\/auth\/(login(\/checkpoint)?|password(\/reset)?)$/.test(url || '')) {
                 clear();
                 api().reset(id);
             }

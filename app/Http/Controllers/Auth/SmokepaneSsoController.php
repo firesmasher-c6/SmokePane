@@ -60,8 +60,9 @@ class SmokepaneSsoController extends Controller
 
         // A linked account wins; otherwise fall back to the verified email address.
         $user = SsoLinks::user($provider, $identity['subject']);
-        if (!$user && $identity['email']) {
-            $user = User::query()->where('email', $identity['email'])->first();
+        // Administrators and custom providers need an explicit link first.
+        if (!$user && $identity['email'] && $provider !== 'oidc') {
+            $user = User::query()->where('email', $identity['email'])->where('root_admin', false)->first();
         }
         if (!$user) {
             return $this->fail('no_account');

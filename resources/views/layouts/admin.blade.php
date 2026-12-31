@@ -34,7 +34,7 @@
             <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
             <![endif]-->
             <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap">
-            <link rel="stylesheet" href="/themes/pterodactyl/css/smokepane-admin.css?v=17">
+            <link rel="stylesheet" href="/themes/pterodactyl/css/smokepane-admin.css?v=18">
             <style>{!! \Pterodactyl\Services\Smokepane\Appearance::adminCss() !!}</style>
         @show
     </head>
@@ -83,6 +83,9 @@
                     @if (Route::has('admin.smokepane'))
                     <a href="{{ route('admin.smokepane.appearance') }}" title="Panel Appearance" class="{{ Route::currentRouteName() === 'admin.smokepane.appearance' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-1.5-1-1.5-.5-2.5.4-.8 1.2-1 2-1h2a4 4 0 0 0 4-4c0-5-4-9-9-9zM7.5 11h.01M10 7h.01M15 7.5h.01"/></svg><span>Panel Appearance</span></a>
                     @endif
+                    @if (Route::has('admin.smokepane.menu'))
+                    <a href="{{ route('admin.smokepane.menu') }}" title="Menus &amp; Footer" class="{{ Route::currentRouteName() === 'admin.smokepane.menu' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg> <span>Menus &amp; Footer</span></a>
+                    @endif
                     @if (Route::has('admin.smokepane'))
                     <a href="{{ route('admin.smokepane') }}" title="Add-ons" class="{{ Route::currentRouteName() === 'admin.smokepane' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4a2 2 0 0 1 4 0v2h4v4h2a2 2 0 0 1 0 4h-2v6h-5v-2a2 2 0 0 0-4 0v2H4v-5h2a2 2 0 0 0 0-4H4V6h6z"/></svg><span>Add-ons</span></a>
                     @endif
@@ -99,10 +102,11 @@
                     <a href="{{ route('admin.api.index') }}" title="Application API" class="{{ starts_with(Route::currentRouteName(), 'admin.api') ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.500"/><path d="m21 2-9.6 9.600M15.500 7.500l3 3L22 7l-3-3"/></svg><span>Application API</span></a>
                 </div>
                 </nav>
+                @include('admin.smokepane-menu-apply')
                 @php $role = \Pterodactyl\Services\Smokepane\Roles::of(Auth::user()); @endphp
                 @if ($role !== null)
                     <style>
-                        @foreach (['settings', 'api', 'smokepane', 'smokepane/rules', 'smokepane/appearance', ...array_column(\Pterodactyl\Services\Smokepane\Roles::PERMISSIONS, 1)] as $section)
+                        @foreach (['settings', 'api', 'smokepane', 'smokepane/rules', 'smokepane/appearance', 'smokepane/menu', ...array_column(\Pterodactyl\Services\Smokepane\Roles::PERMISSIONS, 1)] as $section)
                             @if (!\Pterodactyl\Services\Smokepane\Roles::can(Auth::user(), \Pterodactyl\Services\Smokepane\Roles::group($section) . '.read'))
                                 .sp-nav a[href$="/admin/{{ $section }}"], .content a[href$="/admin/{{ $section }}"] { display: none !important; }
                             @endif
@@ -147,8 +151,14 @@
                     @yield('content')
                 </section>
             <footer class="main-footer">
-                <span>&copy; {{ date('Y') }} {{ config('app.name') }}</span>
-                <a href="/account">Account</a>
+                @php $foot = \Pterodactyl\Services\Smokepane\Menu::config()['footer']; @endphp
+                <span>{{ str_replace(['{year}', '{name}'], [date('Y'), config('app.name')], $foot['text']) }}</span>
+                @foreach ($foot['links'] as $link)
+                    <a href="{{ $link['url'] }}" @if (!str_starts_with($link['url'], '/')) target="_blank" rel="noreferrer" @endif @if (($link['style'] ?? '') === 'button') class="foot-btn" style="background:{{ $link['color'] }};color:{{ \Pterodactyl\Services\Smokepane\Menu::textOn($link['color']) }}" @endif>@if (!empty($link['icon']))<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right:6px;vertical-align:-2px"><path d="{{ \Pterodactyl\Services\Smokepane\Menu::ICONS[$link['icon']] ?? '' }}"/></svg>@endif{{ $link['label'] }}</a>
+                @endforeach
+                @if ($foot['account'])
+                    <a href="/account">Account</a>
+                @endif
             </footer>
             </div>
         </div>

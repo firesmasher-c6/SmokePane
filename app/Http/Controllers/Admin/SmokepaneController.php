@@ -17,7 +17,7 @@ use Pterodactyl\Exceptions\DisplayException;
 
 class SmokepaneController extends Controller
 {
-    public const VERSION = '1.3.1';
+    public const VERSION = '1.4.0';
 
     public const BUILTIN = ['Paper', 'Folia', 'Velocity', 'Purpur', 'Vanilla', 'Snapshot', 'Fabric',
         'Leaf', 'DivineMC', 'Canvas', 'Leaves', 'Pufferfish', 'ASPaper', 'Mohist', 'Arclight', 'Sponge', 'BungeeCord', 'Waterfall'];
@@ -36,7 +36,7 @@ class SmokepaneController extends Controller
         $file = public_path('smokepane/addons.json');
         $saved = \Pterodactyl\Services\Smokepane\JsonFile::read($file);
 
-        $defaults = ['plugins' => true, 'modpacks' => true, 'versions' => true, 'off' => [], 'custom' => [], 'logo' => '', 'splitter' => false, 'split' => [], 'startup' => false, 'startupnests' => [], 'startupeggs' => [], 'eggchange' => true, 'importer' => false, 'subdomains' => false, 'players' => true, 'bin' => true];
+        $defaults = ['plugins' => true, 'modpacks' => true, 'versions' => true, 'off' => [], 'custom' => [], 'logo' => '', 'splitter' => false, 'split' => [], 'startup' => false, 'startupnests' => [], 'startupeggs' => [], 'eggchange' => true, 'importer' => false, 'subdomains' => false, 'players' => true, 'bin' => true, 'wiper' => true];
         $config = array_merge($defaults, is_array($saved) ? $saved : []);
         foreach (['off', 'custom', 'split', 'startupnests', 'startupeggs'] as $key) {
             $config[$key] = is_array($config[$key]) ? $config[$key] : [];
@@ -215,6 +215,7 @@ class SmokepaneController extends Controller
             'importer' => $request->boolean('importer'),
             'players' => $request->boolean('players'),
             'bin' => $request->boolean('bin'),
+            'wiper' => $request->boolean('wiper'),
             'subdomains' => Subdomains::config()['enabled'],
         ])));
         $alert->success('Add-on settings saved.')->flash();

@@ -50,8 +50,9 @@ class SmokepaneEggChangeController extends ClientApiController
 
             foreach (DB::table('egg_variables')->where('egg_id', $egg->id)->get() as $variable) {
                 $value = (string) $variable->default_value;
-                $previous = $old[$variable->env_variable] ?? null;
-                if ($variable->user_editable && $previous !== null
+                // A locked variable always takes the new egg's default: who set the old value is not recorded.
+                $previous = $variable->user_editable ? ($old[$variable->env_variable] ?? null) : null;
+                if ($previous !== null
                     && Validator::make(['value' => $previous], ['value' => $variable->rules])->passes()) {
                     $value = $previous;
                 }

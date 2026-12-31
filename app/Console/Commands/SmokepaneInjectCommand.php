@@ -20,7 +20,10 @@ class SmokepaneInjectCommand extends Command
         $news = $admin . 'SmokepaneAnnouncementsController::class';
         $clientNews = '\\Pterodactyl\\Http\\Controllers\\Api\\Client\\SmokepaneAnnouncementController::class';
         $looks = $admin . 'SmokepaneAppearanceController::class';
+        $menu = $admin . 'SmokepaneMenuController::class';
         $this->patch('routes/admin.php', [
+            "Route::get('/smokepane/menu', [$menu, 'index'])->name('admin.smokepane.menu');",
+            "Route::post('/smokepane/menu', [$menu, 'update']);",
             "Route::get('/smokepane/appearance', [$looks, 'index'])->name('admin.smokepane.appearance');",
             "Route::post('/smokepane/appearance', [$looks, 'update']);",
             "Route::get('/smokepane/roles', [$roles, 'index'])->name('admin.smokepane.roles');",
@@ -107,6 +110,13 @@ class SmokepaneInjectCommand extends Command
                 "    Route::post('/', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\SmokepaneEnvironmentController::class, 'store'])->middleware('throttle:30,1');",
                 "    Route::delete('/{name}', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\SmokepaneEnvironmentController::class, 'delete'])->middleware('throttle:30,1');",
                 '});',
+                "Route::prefix('/servers/{server}/wipes')->middleware($guard)->group(function () {",
+                "    Route::get('/', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\SmokepaneWiperController::class, 'index']);",
+                "    Route::post('/', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\SmokepaneWiperController::class, 'store']);",
+                "    Route::post('/{wipe}', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\SmokepaneWiperController::class, 'update']);",
+                "    Route::post('/{wipe}/run', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\SmokepaneWiperController::class, 'run'])->middleware('throttle:6,1');",
+                "    Route::delete('/{wipe}', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\SmokepaneWiperController::class, 'delete']);",
+                '});',
                 "Route::get('/servers/{server}/bandwidth', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\SmokepaneBandwidthController::class, 'index'])->middleware($guard);",
                 "Route::get('/servers/{server}/installers', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\SmokepaneInstallersController::class, 'index'])->middleware($guard);",
                 "Route::prefix('/servers/{server}/egg')->middleware($guard)->group(function () {",
@@ -132,13 +142,23 @@ class SmokepaneInjectCommand extends Command
             ];
             file_put_contents($file, str_replace('// smokepane:end', implode("\n", $bin) . "\n// smokepane:end", file_get_contents($file)));
         }
+        if (!$this->option('remove')) {
+            $lock = [
+                "foreach (app('router')->getRoutes()->getRoutes() as \$route) {",
+                "    if (str_starts_with(\$route->uri(), 'api/client/servers/{server')) {",
+                '        $route->middleware(\\Pterodactyl\\Http\\Middleware\\SmokepaneWipeLock::class);',
+                '    }',
+                '}',
+            ];
+            file_put_contents($file, str_replace('// smokepane:end', implode("\n", $lock) . "\n// smokepane:end", file_get_contents($file)));
+        }
         $this->denylist();
 
         $sso = '\\Pterodactyl\\Http\\Controllers\\Auth\\SmokepaneSsoController::class';
         $turnstile = '\\Pterodactyl\\Http\\Middleware\\SmokepaneTurnstile::class';
         $this->patch('routes/auth.php', [
             "foreach (app('router')->getRoutes()->getRoutes() as \$route) {",
-            "    if (in_array('POST', \$route->methods()) && in_array(\$route->uri(), ['auth/login', 'auth/password'])) {",
+            "    if (in_array('POST', \$route->methods()) && in_array(\$route->uri(), ['auth/login', 'auth/login/checkpoint', 'auth/password', 'auth/password/reset'])) {",
             "        \$route->middleware($turnstile);",
             '    }',
             '}',
@@ -220,7 +240,7 @@ class SmokepaneInjectCommand extends Command
         $file = base_path('app/Console/Kernel.php');
         $clean = preg_replace('/[ \t]*\/\/ smokepane:start.*?\/\/ smokepane:end\r?\n/s', '', file_get_contents($file));
         if (!$this->option('remove')) {
-            $block = "        // smokepane:start\n        \$schedule->command('smokepane:sync-rules')->everyFiveMinutes()->withoutOverlapping();\n        \$schedule->command('smokepane:bandwidth')->everyFiveMinutes()->withoutOverlapping();\n        \$schedule->command('smokepane:bin-clean')->hourly()->withoutOverlapping();\n        // smokepane:end\n";
+            $block = "        // smokepane:start\n        \$schedule->command('smokepane:sync-rules')->everyFiveMinutes()->withoutOverlapping();\n        \$schedule->command('smokepane:bandwidth')->everyFiveMinutes()->withoutOverlapping();\n        \$schedule->command('smokepane:bin-clean')->hourly()->withoutOverlapping();\n        \$schedule->command('smokepane:wiper')->everyMinute()->withoutOverlapping();\n        // smokepane:end\n";
             $clean = preg_replace_callback('/function schedule\(Schedule \$schedule\): void\s*\{\r?\n/', fn ($m) => $m[0] . $block, $clean, 1, $found);
             if (!$found) {
                 $this->warn('Could not add the rule check to the scheduler. Run smokepane:sync-rules from cron instead.');

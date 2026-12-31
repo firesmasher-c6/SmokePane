@@ -56,7 +56,7 @@ class Sso
                 $public[] = ['id' => $id, 'name' => $id === 'oidc' ? ($item['name'] ?: 'SSO') : $preset['label']];
             }
         }
-        \Pterodactyl\Services\Smokepane\JsonFile::write(self::file(), json_encode($out));
+        \Pterodactyl\Services\Smokepane\JsonFile::write(self::file(), json_encode($out), 0600);
         File::chmod(self::file(), 0600);
 
         return $public;

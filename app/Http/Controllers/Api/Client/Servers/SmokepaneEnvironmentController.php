@@ -15,7 +15,7 @@ use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
 /** Owner only, on purpose: no administrator or subuser override. */
 class SmokepaneEnvironmentController extends ClientApiController
 {
-    private const RESERVED = '/^(SERVER_|P_SERVER_|LD_)|^(STARTUP|PATH|HOME|USER|HOSTNAME|TZ)$/i';
+    private const RESERVED = EnvironmentVariables::RESERVED;
 
     private function guard(Request $request, Server $server): void
     {

@@ -28,6 +28,9 @@ class SmokepaneImportController extends ClientApiController
             'username' => 'required|string|max:191', 'password' => 'required|string|max:500',
         ]);
         // Connect to the checked address, so the panel cannot be pointed at its own network.
+        if (!in_array((int) $data['port'], [22, 222, 2022, 2222, 8022], true)) {
+            throw new DisplayException('Use an SFTP port: 22, 222, 2022, 2222 or 8022.');
+        }
         $ip = gethostbyname($data['host']);
         // 100.64.0.0/10 is shared address space, which the filter lets through.
         $shared = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) && (ip2long($ip) & 0xFFC00000) === ip2long('100.64.0.0');
@@ -93,7 +96,7 @@ class SmokepaneImportController extends ClientApiController
         $failed = [];
         foreach ($data['files'] as $path) {
             try {
-                if (!self::safe($path) || $sftp->filesize("$root/$path") > self::MAX_FILE) {
+                if (!self::safe($path) || ($size = $sftp->filesize("$root/$path")) === false || $size > self::MAX_FILE) {
                     throw new \RuntimeException('Refused');
                 }
                 $content = $sftp->get("$root/$path");

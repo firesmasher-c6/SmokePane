@@ -5,7 +5,7 @@ import Browser, { Project, Release } from './Browser';
 import { Build } from './InstallModal';
 import { modrinth } from './sources';
 import useInstalled from './useInstalled';
-import { get, mkdir, MR, pull, unzip, upload, Upload } from './lib';
+import { get, mkdir, MR, pull, unzip, upload, Upload, verify, verifyOnNode } from './lib';
 
 const sources = { Modrinth: modrinth('modpack') };
 const releases = async (p: Project): Promise<Release[]> =>
@@ -30,7 +30,9 @@ export default () => {
         const pack = build.value;
         if (!pack) throw new Error('This modpack has no files.');
         progress('Downloading the modpack…');
-        const entries = unzip(await (await fetch(pack.url)).arrayBuffer());
+        const archive = await (await fetch(pack.url)).arrayBuffer();
+        await verify(archive, pack.hashes?.sha512, 'The modpack');
+        const entries = unzip(archive);
         const index = entries.find((e) => e.name === 'modrinth.index.json');
         if (!index) throw new Error('This modpack is missing modrinth.index.json.');
         const manifest = JSON.parse(new TextDecoder().decode(await index.data()));
@@ -75,12 +77,14 @@ export default () => {
                 .then((r) => (r.ok ? r.blob() : undefined))
                 .catch(() => undefined);
             if (data) {
+                await verify(await data.arrayBuffer(), files[i].hashes?.sha512, path);
                 await queue(path, data);
             } else {
                 // Hosts that block browser downloads are fetched by the node, which the panel limits heavily.
                 const at = path.lastIndexOf('/');
                 await folder(path);
                 await pull(uuid, files[i].downloads[0], '/' + path.slice(0, Math.max(0, at)), path.slice(at + 1));
+                await verifyOnNode(uuid, path, files[i].hashes?.sha512);
             }
         }
         await flush();

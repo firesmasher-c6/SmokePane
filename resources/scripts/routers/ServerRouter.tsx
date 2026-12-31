@@ -2,6 +2,7 @@ import TransferListener from '@/components/server/TransferListener';
 import React, { lazy, useEffect, useState } from 'react';
 import { NavLink, Route, Switch, useRouteMatch } from 'react-router-dom';
 import Shell from '@/components/smokepane/Shell';
+import { arrange, MenuIcon, MenuItem, MenuLink, useMenu } from '@/components/smokepane/menu';
 import * as I from '@/components/smokepane/Icons';
 import TransitionRouter from '@/TransitionRouter';
 import WebsocketHandler from '@/components/server/WebsocketHandler';
@@ -31,7 +32,10 @@ const PlayersContainer = lazy(() => import('@/components/server/addons/PlayersCo
 const EnvironmentContainer = lazy(() => import('@/components/server/addons/EnvironmentContainer'));
 const VersionsContainer = lazy(() => import('@/components/server/addons/VersionsContainer'));
 
+const WiperContainer = lazy(() => import('@/components/server/addons/WiperContainer'));
+
 const addons = [
+    { path: '/wiper', name: 'Wiper', permission: 'schedule.read', component: WiperContainer },
     { path: '/addons', name: 'Addons', permission: 'file.create', component: BedrockContainer },
     { path: '/bandwidth', name: 'Bandwidth', permission: '*', component: BandwidthContainer },
     { path: '/configs', name: 'Configs', permission: 'file.read-content', component: ConfigsContainer },
@@ -51,7 +55,7 @@ const sections: [string, string[]][] = [
     ['Files and data', ['Files', 'Configs', 'Databases', 'Backups', 'Importer']],
     ['Content', ['Versions', 'Plugins', 'Modpacks', 'Addons']],
     ['Network', ['Network', 'Subdomains']],
-    ['Configuration', ['Startup', 'Environment', 'Schedules']],
+    ['Configuration', ['Startup', 'Environment', 'Schedules', 'Wiper']],
     ['Manage', ['Users', 'Splitter', 'Settings']],
 ];
 
@@ -85,6 +89,7 @@ const icons: Record<string, typeof I.Server> = {
     Startup: I.Rocket,
     Environment: I.Key,
     Schedules: I.Calendar,
+    Wiper: I.History,
     Users: I.Users,
     Splitter: I.Server,
     Settings: I.Settings,
@@ -93,6 +98,7 @@ const icons: Record<string, typeof I.Server> = {
 export default () => {
     const match = useRouteMatch<{ id: string }>();
     const location = useLocation();
+    const menu = useMenu();
     const config: Record<string, unknown> = useConfig();
 
     const rootAdmin = useStoreState((state) => state.user.data!.rootAdmin);
@@ -161,20 +167,86 @@ export default () => {
     }, [match.params.id]);
 
     const nav = (collapsed: boolean) => {
-        const link = (route: typeof routes.server[number]) => {
-            const Icon = icons[route.name!] || I.Server;
-            return (
-                <NavLink to={to(route.path, true)} exact={route.exact} className={'side-link'} title={collapsed ? route.name : undefined}>
-                    <Icon size={17} /> <span className={'side-text'}>{route.name}</span>
+        const groups = arrange(
+            [['', ['back']], ...sections, ['', ['manage']]],
+            menu.sidebars.server
+        );
+
+        const render = (item: MenuItem): React.ReactNode => {
+            if (item.url) return <MenuLink key={item.key} item={item} menu={menu} collapsed={collapsed} />;
+            const custom = item.icon && menu.icons[item.icon];
+            const icon = (Icon: typeof I.Server) => (custom ? <MenuIcon path={custom} /> : <Icon size={17} />);
+            const text = (name: string) => <span className={'side-text'}>{item.label || name}</span>;
+
+            if (item.key === 'back') {
+                return (
+                    <NavLink key={item.key} to={'/'} exact className={'side-link'}>
+                        {icon(I.ChevronLeft)} {text('Dashboard')}
+                    </NavLink>
+                );
+            }
+            if (item.key === 'manage') {
+                return rootAdmin && serverId ? (
+                    <a key={item.key} href={`/admin/servers/view/${serverId}`} target={'_blank'} rel={'noreferrer'} className={'side-link'}>
+                        {icon(I.Shield)} {text('Manage in admin')}
+                    </a>
+                ) : null;
+            }
+            const route = uuid ? pages.find((r) => r.name === item.key) : undefined;
+            if (!route) return null;
+            const link = (
+                <NavLink to={to(route.path, true)} exact={route.exact} className={'side-link'} title={collapsed ? item.label || route.name : undefined}>
+                    {icon(icons[route.name!] || I.Server)} {text(route.name!)}
                 </NavLink>
+            );
+            return route.permission ? (
+                <Can key={item.key} action={route.permission} matchAny>
+                    {link}
+                </Can>
+            ) : (
+                <React.Fragment key={item.key}>{link}</React.Fragment>
             );
         };
 
+        const here = (item: MenuItem) => {
+            const route = pages.find((r) => r.name === item.key);
+            if (!route) return false;
+            // The console lives at the server's root, so it only counts as current on an exact match.
+            return route.path === '/'
+                ? location.pathname.replace(/\/$/, '') === match.url.replace(/\/$/, '')
+                : location.pathname.startsWith(to(route.path, true));
+        };
+
+        const section = ({ label, items }: { label: string; items: MenuItem[] }, index: number) => {
+            const shown = items.filter((i) => !i.hidden);
+            const nodes = shown.map(render).filter(Boolean);
+            if (!nodes.length) return null;
+            if (!label) {
+                return (
+                    <div key={index} className={index ? 'mt-3 border-t border-white/[0.08] pt-3' : ''}>
+                        {nodes}
+                    </div>
+                );
+            }
+            // The icon-only rail has no headings, and the current page is never hidden.
+            const open = collapsed || shown.some(here) || !folded.includes(label);
+
+            return (
+                <div key={index + label} className={'side-group'}>
+                    <button type={'button'} className={'side-label side-fold'} aria-expanded={open} onClick={() => fold(label)}>
+                        <span className={'side-text'}>{label}</span>
+                        <I.ChevronDown size={14} className={'side-text'} />
+                    </button>
+                    <div hidden={!open}>{nodes}</div>
+                </div>
+            );
+        };
+        // An unheaded first group (the way back, by default) sits above the server name.
+        const lead = groups[0]?.label ? 0 : 1;
+
         return (
             <nav className={'mt-2 min-h-0 flex-1 overflow-y-auto pb-2'}>
-                <NavLink to={'/'} exact className={'side-link'}>
-                    <I.ChevronLeft size={17} /> <span className={'side-text'}>Dashboard</span>
-                </NavLink>
+                {groups.slice(0, lead).map(section)}
                 <div className={'bot-head'}>
                     <span className={'side-initial !flex'} aria-hidden>
                         {(name || '..').slice(0, 2)}
@@ -192,42 +264,7 @@ export default () => {
                         aria-label={status || 'offline'}
                     />
                 </div>
-                {uuid &&
-                    sections.map(([label, names]) => {
-                        const found = names.map((n) => pages.find((r) => r.name === n)).filter((r): r is typeof routes.server[number] => !!r);
-                        if (!found.length) return null;
-                        // The icon-only rail has no headings, and the current page is never hidden.
-                        const current = found.some((r) => r.path !== '/' && location.pathname.startsWith(to(r.path, true)));
-                        const here = current || (names.includes('Console') && location.pathname.replace(/\/$/, '') === match.url.replace(/\/$/, ''));
-                        const open = collapsed || here || !folded.includes(label);
-
-                        return (
-                            <div key={label} className={'side-group'}>
-                                <button type={'button'} className={'side-label side-fold'} aria-expanded={open} onClick={() => fold(label)}>
-                                    <span className={'side-text'}>{label}</span>
-                                    <I.ChevronDown size={14} className={'side-text'} />
-                                </button>
-                                <div hidden={!open}>
-                                    {found.map((route) =>
-                                        route.permission ? (
-                                            <Can key={route.path} action={route.permission} matchAny>
-                                                {link(route)}
-                                            </Can>
-                                        ) : (
-                                            <React.Fragment key={route.path}>{link(route)}</React.Fragment>
-                                        )
-                                    )}
-                                </div>
-                            </div>
-                        );
-                    })}
-                {rootAdmin && serverId && (
-                    <div className={'mt-3 border-t border-white/[0.08] pt-3'}>
-                        <a href={`/admin/servers/view/${serverId}`} target={'_blank'} rel={'noreferrer'} className={'side-link'}>
-                            <I.Shield size={17} /> <span className={'side-text'}>Manage in admin</span>
-                        </a>
-                    </div>
-                )}
+                {groups.slice(lead).map((group, i) => section(group, i + lead))}
             </nav>
         );
     };

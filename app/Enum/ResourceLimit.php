@@ -59,6 +59,17 @@ enum ResourceLimit
     {
         // Smokepane: owners' environment variables. Registered here because the theme already ships this file.
         app()->bind(EnvironmentService::class, EnvironmentVariables::class);
+        app()->bind(\Pterodactyl\Services\Servers\GetUserPermissionsService::class, \Pterodactyl\Services\Smokepane\WipePermissions::class);
+        // The server's schedules do not run while it is being wiped.
+        \Illuminate\Support\Facades\Bus::pipeThrough([function ($job, $next) {
+            if ($job instanceof \Pterodactyl\Jobs\Schedule\RunTaskJob && \Pterodactyl\Services\Smokepane\WipeLock::locked($job->task->server)) {
+                $job->failed();
+
+                return null;
+            }
+
+            return $next($job);
+        }]);
 
         foreach (self::cases() as $case) {
             RateLimiter::for($case->throttleKey(), function (Request $request) use ($case) {

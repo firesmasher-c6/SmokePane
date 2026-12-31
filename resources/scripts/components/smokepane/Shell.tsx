@@ -1,6 +1,6 @@
 import Announcements from '@/components/smokepane/Announcements';
 import BrandLogo from '@/components/smokepane/BrandLogo';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
@@ -8,7 +8,8 @@ import http from '@/api/http';
 import CommandPalette from '@/components/smokepane/CommandPalette';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import dialog from '@/components/smokepane/dialog';
-import { LogOut, Menu, PanelClose, PanelOpen, Search, X, EyeOff } from '@/components/smokepane/Icons';
+import { useMenu, MenuIcon, textOn } from '@/components/smokepane/menu';
+import { LogOut, Menu, PanelClose, PanelOpen, Search, X } from '@/components/smokepane/Icons';
 
 // The company name set in Admin → Settings.
 const useCompanyName = () => useStoreState((state: ApplicationStore) => state.settings.data?.name || 'Pterodactyl');
@@ -36,10 +37,43 @@ export default ({ nav, children }: { nav: (collapsed: boolean) => React.ReactNod
     const user = useStoreState((state: ApplicationStore) => state.user.data!);
     const name = useCompanyName();
     const { pathname } = useLocation();
+    const menuData = useMenu();
+    const { footer } = menuData;
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState(false);
     const [leaving, setLeaving] = useState(false);
     const [collapsed, setCollapsed] = useState(read);
+
+    const drawer = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        if (!open) return;
+        const opener = document.activeElement as HTMLElement | null;
+        const focusable = () =>
+            Array.from(drawer.current?.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input') || []).filter(
+                (el) => el.offsetParent !== null
+            );
+        // Waits for the drawer to become visible before moving focus into it.
+        const timer = setTimeout(() => focusable()[0]?.focus(), 50);
+        const key = (e: KeyboardEvent) => {
+            // Dialogs opened above the drawer handle their own keys.
+            if (document.querySelector('dialog[open]')) return;
+            if (e.key === 'Escape') return setOpen(false);
+            if (e.key !== 'Tab') return;
+            const all = focusable();
+            const edge = e.shiftKey ? all[0] : all[all.length - 1];
+            if (all.length && (document.activeElement === edge || !drawer.current?.contains(document.activeElement))) {
+                e.preventDefault();
+                all[e.shiftKey ? all.length - 1 : 0].focus();
+            }
+        };
+        document.addEventListener('keydown', key);
+        return () => {
+            clearTimeout(timer);
+            document.removeEventListener('keydown', key);
+            opener?.focus();
+        };
+    }, [open]);
 
     const toggle = () =>
         setCollapsed((c) => {
@@ -86,13 +120,13 @@ export default ({ nav, children }: { nav: (collapsed: boolean) => React.ReactNod
         {search && <CommandPalette onClose={() => setSearch(false)} />}
         <div className={'app-shell'} data-collapsed={collapsed}>
             <div className={'mobile-bar'}>
-                <button type={'button'} className={'btn btn-ghost !min-h-10 !px-2.5'} aria-label={'Open menu'} onClick={() => setOpen(true)}>
+                <button type={'button'} className={'btn btn-ghost !min-h-10 !px-2.5'} aria-label={'Open menu'} aria-expanded={open} onClick={() => setOpen(true)}>
                     <Menu size={20} />
                 </button>
                 <Brand />
             </div>
             {open && <div className={'sidebar-scrim'} aria-hidden onClick={() => setOpen(false)} />}
-            <aside className={'sidebar'} data-open={open} data-collapsed={collapsed}>
+            <aside ref={drawer} className={'sidebar'} data-open={open} data-collapsed={collapsed}>
                 <div className={'side-top flex items-center justify-between px-2'}>
                     <Brand />
                     <button type={'button'} className={'btn btn-ghost !min-h-9 !px-2 lg:hidden'} aria-label={'Close menu'} onClick={() => setOpen(false)}>
@@ -116,12 +150,6 @@ export default ({ nav, children }: { nav: (collapsed: boolean) => React.ReactNod
                     </button>
                 </div>
                 {nav(collapsed)}
-                {pathname === '/' && (
-                    <button type={'button'} className={'side-link w-full'} title={'Privacy Settings'} onClick={() => (window as any).smokepanePrivacy?.()}>
-                        <EyeOff size={17} />
-                        <span className={'side-text'}>Privacy Settings</span>
-                    </button>
-                )}
                 <div className={'side-foot mt-2 flex items-center gap-3 border-t border-white/[0.08] px-2 pt-3'}>
                     <Link to={'/account'} title={'Account'} className={'flex min-w-0 flex-1 items-center gap-3 text-bone no-underline'}>
                         <span aria-hidden className={'relative flex h-[34px] w-[34px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-bone text-xs font-bold text-night'}>
@@ -149,10 +177,24 @@ export default ({ nav, children }: { nav: (collapsed: boolean) => React.ReactNod
                     {children}
                 </main>
                 <footer className={'app-footer'}>
-                    <span>
-                        © {new Date().getFullYear()} {name}
-                    </span>
-                    <Link to={'/account'}>Account</Link>
+                    <span>{footer.text.split('{year}').join(String(new Date().getFullYear())).split('{name}').join(name || '')}</span>
+                    {footer.links.map((l) => (
+                        <a
+                            key={l.label + l.url}
+                            href={l.url}
+                            className={l.style === 'button' ? 'foot-btn' : undefined}
+                            style={l.style === 'button' && l.color ? { background: l.color, color: textOn(l.color) } : undefined}
+                            {...(l.url.startsWith('/') ? {} : { target: '_blank', rel: 'noreferrer' })}
+                        >
+                            {l.icon && menuData.icons[l.icon] && (
+                                <span className={'mr-1.5 inline-flex'}>
+                                    <MenuIcon path={menuData.icons[l.icon]} />
+                                </span>
+                            )}
+                            {l.label}
+                        </a>
+                    ))}
+                    {footer.account && <Link to={'/account'}>Account</Link>}
                 </footer>
             </div>
         </div>

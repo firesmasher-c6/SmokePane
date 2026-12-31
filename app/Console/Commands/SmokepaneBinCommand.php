@@ -13,6 +13,8 @@ class SmokepaneBinCommand extends Command
     public function handle(RecycleBin $bin): int
     {
         $bin->clean();
+        \Pterodactyl\Services\Smokepane\Subdomains::sweep();
+        \Pterodactyl\Services\Smokepane\Subdomains::resync();
 
         return 0;
     }

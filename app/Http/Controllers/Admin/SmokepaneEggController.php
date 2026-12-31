@@ -57,6 +57,7 @@ class SmokepaneEggController extends Controller
             $id = $this->installed(EggCatalog::cached()['eggs'])[$data['egg']] ?? null;
             $existing = $id ? Egg::query()->find($id) : null;
             if ($existing) {
+                abort_unless(\Pterodactyl\Services\Smokepane\Roles::can($request->user(), 'eggcatalog.update'), 403, 'Your admin role cannot update eggs.');
                 $updater->handle($existing, $file);
                 $this->remember($data['egg'], $existing->id);
                 $ok = true;

@@ -55,7 +55,7 @@ class Subdomains
             'token' => $token,
             'limit' => max(0, min(100, (int) ($input['limit'] ?? 1))),
             'domains' => $domains,
-        ]));
+        ]), 0600);
         File::chmod(self::file(), 0600);
 
         return self::active();
@@ -97,7 +97,12 @@ class Subdomains
             throw new DisplayException('That name or domain is not available.');
         }
         $lock = Cache::lock("smokepane-subdomain-$domain", 60);
+        $quota = Cache::lock("smokepane-subdomain-server-$server->id", 60);
+        if (!$quota->get()) {
+            throw new DisplayException('Another subdomain is being created. Try again shortly.');
+        }
         if (!$lock->get()) {
+            $quota->release();
             throw new DisplayException('Another subdomain is being created. Try again shortly.');
         }
         try {
@@ -113,19 +118,7 @@ class Subdomains
                 }
             }
             $allocation = $server->allocation;
-            $public = FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE;
-            $ip = null;
-            foreach ([$allocation->ip_alias, $allocation->ip] as $candidate) {
-                if ($candidate && filter_var($candidate, FILTER_VALIDATE_IP, $public)) {
-                    $ip = $candidate;
-                    break;
-                }
-            }
-            // Without a public address, point at the node's hostname instead.
-            $records = [['type' => $ip ? 'A' : 'CNAME', 'name' => $host, 'content' => $ip ?: $server->node->fqdn, 'proxied' => false, 'ttl' => 1]];
-            $records[] = ['type' => 'SRV', 'name' => $srv, 'ttl' => 1, 'data' => [
-                'priority' => 0, 'weight' => 5, 'port' => $allocation->port, 'target' => $ip ? $host : $server->node->fqdn,
-            ]];
+            $records = self::records($server, $name, $domain);
             $made = [];
             try {
                 foreach ($records as $record) {
@@ -143,6 +136,50 @@ class Subdomains
             }
         } finally {
             $lock->release();
+            $quota->release();
+        }
+    }
+
+    private static function records(Server $server, string $name, string $domain): array
+    {
+        $allocation = $server->allocation;
+        $public = FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE;
+        $ip = null;
+        foreach ([$allocation->ip_alias, $allocation->ip] as $candidate) {
+            if ($candidate && filter_var($candidate, FILTER_VALIDATE_IP, $public)) {
+                $ip = $candidate;
+                break;
+            }
+        }
+        $host = "$name.$domain";
+
+        return [
+            ['type' => $ip ? 'A' : 'CNAME', 'name' => $host, 'content' => $ip ?: $server->node->fqdn, 'proxied' => false, 'ttl' => 1],
+            ['type' => 'SRV', 'name' => "_minecraft._tcp.$host", 'ttl' => 1, 'data' => [
+                'priority' => 0, 'weight' => 5, 'port' => $allocation->port, 'target' => $ip ? $host : $server->node->fqdn,
+            ]],
+        ];
+    }
+
+    /** Repoints records after a server's primary port changed. */
+    public static function resync(): void
+    {
+        $token = self::config()['token'];
+        if (!$token) {
+            return;
+        }
+        foreach (DB::table(self::TABLE)->get() as $row) {
+            $server = Server::query()->find($row->server_id);
+            if (!$server || !$server->allocation || (int) $server->allocation->port === (int) $row->port) {
+                continue;
+            }
+            rescue(function () use ($token, $row, $server) {
+                $ids = json_decode($row->records, true);
+                foreach (self::records($server, $row->name, $row->domain) as $i => $record) {
+                    self::api($token, 'put', "zones/{$row->zone}/dns_records/{$ids[$i]}", $record);
+                }
+                DB::table(self::TABLE)->where('id', $row->id)->update(['port' => $server->allocation->port]);
+            });
         }
     }
 
@@ -164,6 +201,16 @@ class Subdomains
             }
         }
         DB::table(self::TABLE)->where('id', $id)->delete();
+    }
+
+    /** Retries records left behind when Cloudflare failed during a server deletion. */
+    public static function sweep(): void
+    {
+        $rows = DB::table(self::TABLE)->whereNotIn('server_id', Server::query()->select('id'))->get();
+        foreach ($rows as $row) {
+            $server = (new Server())->forceFill(['id' => $row->server_id]);
+            rescue(fn () => self::delete($server, $row->id));
+        }
     }
 
     /** Called when a server is deleted. A Cloudflare failure must not block the deletion. */

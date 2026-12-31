@@ -35,7 +35,7 @@ class Turnstile
             'enabled' => !empty($input['enabled']),
             'site' => trim((string) ($input['site'] ?? '')),
             'secret' => $secret !== '' ? Crypt::encryptString($secret) : self::config()['secret'],
-        ]));
+        ]), 0600);
         File::chmod(self::file(), 0600);
 
         return self::active() ? self::config()['site'] : '';

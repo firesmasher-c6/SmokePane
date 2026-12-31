@@ -62,7 +62,7 @@ export default forwardRef<HTMLFormElement, Props>(({ title, ...props }, ref) => 
             <Form {...props} ref={ref} className={'block w-full'}>
                 <div className={'panel sp-auth-card w-full'}>
                     {props.children}
-                    {turnstile && (login || pathname === '/auth/password') && <Turnstile siteKey={turnstile} />}
+                    {turnstile && (login || /^\/auth\/(password|password\/reset\/[^/]+|login\/checkpoint)\/?$/.test(pathname)) && <Turnstile siteKey={turnstile} />}
                     {login && <Providers />}
                 </div>
             </Form>

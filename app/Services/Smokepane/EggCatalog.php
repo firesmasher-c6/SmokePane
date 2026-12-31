@@ -34,7 +34,10 @@ class EggCatalog
         foreach (self::SOURCES as $repo => $category) {
             $tmp = tempnam(sys_get_temp_dir(), 'spegg');
             try {
-                Http::timeout(90)->withOptions(['sink' => $tmp])->get("https://codeload.github.com/$repo/zip/refs/heads/main")->throw();
+                // A commit hash under "eggrefs" in addons.json pins a repository.
+                $ref = (string) (\Pterodactyl\Http\Controllers\Admin\SmokepaneController::config()['eggrefs'][$repo] ?? '');
+                $ref = preg_match('/^[a-f0-9]{40}$/', $ref) ? $ref : 'refs/heads/main';
+                Http::timeout(90)->withOptions(['sink' => $tmp])->get("https://codeload.github.com/$repo/zip/$ref")->throw();
                 $zip = new \ZipArchive();
                 if ($zip->open($tmp) !== true) {
                     throw new \RuntimeException("Could not open the archive from $repo.");

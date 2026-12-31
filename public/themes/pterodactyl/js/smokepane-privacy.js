@@ -58,8 +58,20 @@
 
     function mark(el) {
         if (!el || el.nodeType !== 1 || /^(SCRIPT|STYLE|OPTION|BODY|HTML|TH)$/.test(el.tagName) || el.closest('#sp-privacy,svg')) return;
-        if (state.on && (state.console || !el.closest('.terminal')) && sensitive(el)) el.setAttribute(ATTR, '');
-        else if (el.hasAttribute(ATTR)) el.removeAttribute(ATTR);
+        if (state.on && (state.console || !el.closest('.terminal')) && sensitive(el)) {
+            el.setAttribute(ATTR, '');
+            // Focusable, so a tap or the Tab key can reveal it.
+            if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) {
+                el.setAttribute('tabindex', '0');
+                el.setAttribute('data-sp-tab', '');
+            }
+        } else if (el.hasAttribute(ATTR)) {
+            el.removeAttribute(ATTR);
+            if (el.hasAttribute('data-sp-tab')) {
+                el.removeAttribute('tabindex');
+                el.removeAttribute('data-sp-tab');
+            }
+        }
     }
 
     function scan(root) {
@@ -93,7 +105,7 @@
     window.smokepanePrivacy = function () {
         var dialog = document.createElement('dialog');
         dialog.id = 'sp-privacy';
-        dialog.innerHTML = '<h2>Privacy Settings</h2><p>Saved in this browser. Hover a blurred item to read it.</p>';
+        dialog.innerHTML = '<h2>Privacy Settings</h2><p>Saved in this browser. Hover, tap or Tab to a blurred item to read it.</p>';
         Object.keys(LABELS).forEach(function (key) {
             var label = document.createElement('label'), box = document.createElement('input');
             box.type = 'checkbox';

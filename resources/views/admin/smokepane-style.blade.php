@@ -1,5 +1,5 @@
 <style>
-    .ax { max-width: 760px; }
+    .ax { width: 100%; container-type: inline-size; }
     .ax-nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 8px; }
     .ax-nav a { color: var(--mute); padding: 8px 0; }
     .ax-nav a:hover { color: var(--bone); }
@@ -34,8 +34,13 @@
     .ax details { border-top: 1px solid var(--line); }
     .ax summary { display: flex; justify-content: space-between; padding: 14px 0; cursor: pointer; }
     .ax summary em { color: var(--mute); font-style: normal; }
-    .ax-fields { display: grid; gap: 12px; padding-bottom: 18px; }
+    .ax-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; align-items: end; padding-bottom: 18px; }
     .ax-fields input { margin-top: 6px; }
-    .ax-save { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line-2); color: var(--mute); z-index: 5; }
+    .ax-save { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 12px 12px 16px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 14px; color: var(--mute); }
     @media (prefers-reduced-motion: reduce) { .ax input[role=switch], .ax input[role=switch]::after { transition: none; } }
+    .ax-toggles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); column-gap: 48px; }
+    @container (min-width: 900px) {
+        .ax section { position: relative; padding-left: 288px; min-height: 160px; }
+        .ax section > header { position: absolute; top: 32px; left: 0; width: 240px; }
+    }
 </style>

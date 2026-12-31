@@ -89,3 +89,51 @@ export const unzip = (buf: ArrayBuffer): Entry[] => {
     }
     return out;
 };
+
+/** Downloads over an existing file, keeping the old one as <name>.bak and restoring it on failure. */
+export const replace = async (uuid: string, url: string, filename: string) => {
+    const base = `/api/client/servers/${uuid}/files`;
+    const rename = (from: string, to: string) => http.put(`${base}/rename`, { root: '/', files: [{ from, to }] });
+    const { data } = await http.get(`${base}/list`, { params: { directory: '/' } });
+    const names: string[] = data.data.map((f: any) => f.attributes.name);
+    const backup = `${filename}.bak`;
+    const exists = names.includes(filename);
+    if (exists) {
+        if (names.includes(backup)) await http.post(`${base}/delete`, { root: '/', files: [backup] });
+        await rename(filename, backup);
+    }
+    try {
+        await pull(uuid, url, '/', filename);
+    } catch (e) {
+        if (exists) await rename(backup, filename).catch(() => undefined);
+        throw e;
+    }
+};
+
+/** Checks a download against its published SHA-512, when the browser can. */
+export const verify = async (data: ArrayBuffer, sha512: string | undefined, name: string) => {
+    if (!sha512 || !window.crypto?.subtle) return;
+    const hash = Array.from(new Uint8Array(await window.crypto.subtle.digest('SHA-512', data)));
+    if (hash.map((b) => b.toString(16).padStart(2, '0')).join('') !== sha512.toLowerCase()) {
+        throw new Error(`${name} does not match its published checksum, so it was not installed.`);
+    }
+};
+
+/** Reads a file the node downloaded back through a signed link, whatever its size, and checks it. */
+export const verifyOnNode = async (uuid: string, path: string, sha512: string | undefined) => {
+    if (!sha512 || !window.crypto?.subtle) return;
+    const base = `/api/client/servers/${uuid}/files`;
+    try {
+        const { data } = await patient(() => http.get(`${base}/download`, { params: { file: `/${path}` } }));
+        const res = await fetch(data.attributes.url);
+        if (!res.ok) throw new Error(`${path} could not be read back to check it (HTTP ${res.status}).`);
+        await verify(await res.arrayBuffer(), sha512, path);
+    } catch (e) {
+        // Nothing unchecked is left behind.
+        const at = path.lastIndexOf('/');
+        await patient(() => http.post(`${base}/delete`, { root: '/' + path.slice(0, Math.max(0, at)), files: [path.slice(at + 1)] })).catch(
+            () => undefined
+        );
+        throw e;
+    }
+};

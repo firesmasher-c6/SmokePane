@@ -61,7 +61,7 @@ export default () => {
     const tasks = (schedule?.relationships?.tasks.data.map((d) => d.attributes) || []).sort((a, b) => a.sequence_id - b.sequence_id);
 
     return (
-        <ServerContentBlock title={'Schedule'}>
+        <ServerContentBlock title={'Schedule'} hideHeading>
             <Link to={list} className={'mb-3 inline-block text-sm text-mute'}>
                 ‹ All schedules
             </Link>

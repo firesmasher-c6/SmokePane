@@ -10,7 +10,7 @@
 
 @section('content')
 <style>
-    .rl { max-width: 880px; }
+    .rl { width: 100%; }
     .rl h2 { margin: 0 0 16px; font-size: 18px; }
     .rl-role { margin-bottom: 16px; padding: 20px; border: 1px solid var(--line-2); border-radius: 16px; background: var(--panel); }
     .rl-head { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }

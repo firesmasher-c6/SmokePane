@@ -55,7 +55,7 @@ export default () => {
         http.get('/api/client/smokepane/split-map').then(({ data }) => data.splits)
     );
     const { t } = useTranslation('activity');
-    const { data: activity } = useActivityLogs({ page: 1, sorts: { timestamp: -1 } });
+    const { data: activity, error: activityError } = useActivityLogs({ page: 1, sorts: { timestamp: -1 } });
 
     const all = (servers || []).map((e) => e.server);
     // Includes each status, so the stats timer restarts when one changes.
@@ -229,7 +229,15 @@ export default () => {
                     <section className={'glass relative h-[36rem] overflow-hidden rounded-panel xl:h-auto xl:min-h-[max(24rem,calc(100dvh-14rem))] xl:flex-1'}>
                         <div className={'absolute inset-0 overflow-y-auto p-4'}>
                             <h2 className={'mb-3 px-1 text-sm font-medium text-mute'}>Recent activity</h2>
-                            {!activity?.items.length ? (
+                            {!activity && !activityError ? (
+                                <div role={'status'} aria-label={'Loading recent activity'} className={'py-6'}>
+                                    <Spinner centered />
+                                </div>
+                            ) : !activity ? (
+                                <p role={'alert'} className={'rounded-row border border-dashed border-white/15 px-4 py-6 text-center text-sm text-red-300'}>
+                                    Recent activity could not be loaded. Reload the page to try again.
+                                </p>
+                            ) : !activity.items.length ? (
                                 <p className={'rounded-row border border-dashed border-white/15 px-4 py-6 text-center text-sm text-mute'}>Nothing yet.</p>
                             ) : (
                                 <ul className={'space-y-1.5'}>

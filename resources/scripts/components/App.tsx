@@ -12,7 +12,7 @@ import { history } from '@/components/history';
 import { setupInterceptors } from '@/api/interceptors';
 import AuthenticatedRoute from '@/components/elements/AuthenticatedRoute';
 import { ServerContext } from '@/state/server';
-import '@/assets/fonts.css';
+import '@/assets/fonts';
 import '@/assets/smokepane.css';
 import Spinner from '@/components/elements/Spinner';
 

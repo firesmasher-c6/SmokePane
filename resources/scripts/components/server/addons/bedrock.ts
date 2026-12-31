@@ -115,6 +115,8 @@ export const install = async (fs: Files, source: File | string): Promise<string[
     const dir = await world(fs);
     await fs.remove([TMP]).catch(() => undefined);
     await fs.mkdir('', TMP);
+    // Set when an old pack could not be put back, so its only copy is not deleted.
+    let keep = false;
     try {
         if (typeof source === 'string') await fs.pull(TMP, source, 'addon.zip');
         else await fs.upload(TMP, source, 'addon.zip');
@@ -147,8 +149,32 @@ export const install = async (fs: Files, source: File | string): Promise<string[
             if (!pack) continue;
             const slug = pack.name.replace(/[^a-z0-9]+/gi, '_').slice(0, 30);
             const target = `${pack.kind}_packs/${slug}_${pack.id.replace(/[^a-z0-9]/gi, '').slice(0, 8)}`;
-            await fs.remove([target]).catch(() => undefined);
-            await fs.move(root, target);
+            // The old copy is kept aside until the new one is in place.
+            const old = `${TMP}/previous${done.length}`;
+            const replaced = await fs.move(target, old).then(
+                () => true,
+                (e) => {
+                    if (e?.response?.status === 404) return false;
+                    return fs.list(target).then(
+                        (f) => {
+                            if (f.length) throw e;
+                            return false;
+                        },
+                        () => false
+                    );
+                }
+            );
+            try {
+                await fs.move(root, target);
+            } catch (e) {
+                if (replaced) {
+                    await fs.move(old, target).catch(() => {
+                        keep = true;
+                        throw new Error(`Install failed. Your previous pack is in ${old}; move it back before installing again.`);
+                    });
+                }
+                throw e;
+            }
             await fs.mkdir('', dir).catch(() => undefined);
             const rest = (await registered(fs, dir, pack.kind)).filter((p) => p.pack_id !== pack.id);
             await fs.write(`${dir}/${listName(pack.kind)}`, JSON.stringify([...rest, { pack_id: pack.id, version: pack.version }], null, 2));
@@ -157,6 +183,6 @@ export const install = async (fs: Files, source: File | string): Promise<string[
         if (!done.length) throw new Error('No behaviour or resource pack was found in that file. Worlds and skin packs are not supported.');
         return done;
     } finally {
-        await fs.remove([TMP]).catch(() => undefined);
+        if (!keep) await fs.remove([TMP]).catch(() => undefined);
     }
 };

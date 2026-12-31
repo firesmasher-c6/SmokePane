@@ -10,7 +10,7 @@
 
 @section('content')
 <style>
-    .sr { max-width: 880px; }
+    .sr { width: 100%; }
     .sr h2 { margin: 0; font-size: 18px; }
     .sr p { margin: 0; max-width: 65ch; }
     .sr label { display: grid; gap: 6px; margin: 0; min-width: 0; }
@@ -40,7 +40,7 @@
     .sr-empty { display: none; padding: 40px 20px; border: 1px dashed var(--line-2); border-radius: 16px; text-align: center; color: var(--mute); }
     .sr-empty p { margin: 0 auto; }
     #sp-rules:empty + .sr-empty { display: block; }
-    .sr-save { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding: 14px 0 calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border-top: 1px solid var(--line-2); color: var(--mute); }
+    .sr-save { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 12px 12px 16px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 14px; color: var(--mute); }
     @media (max-width: 767px) {
         .sr-cond { grid-template-columns: minmax(0, 1fr) 40px; margin-bottom: 16px; }
         .sr-cond [data-join] { grid-column: 1 / -1; text-align: left; }

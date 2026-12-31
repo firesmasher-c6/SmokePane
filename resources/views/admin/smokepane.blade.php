@@ -31,12 +31,14 @@
 
     <section id="ax-installers">
         <header><h2>Installers</h2><p>What users can install and change on their own servers.</p></header>
-        @foreach (['plugins' => ['Plugin Installer', 'Browse and add plugins.'], 'modpacks' => ['Modpack Installer', 'Install a whole modpack.'], 'bin' => ['Recycle Bin', 'Deleted files are kept for 3 days, hidden from the file manager and SFTP. They still use disk space. Restart Wings once after installing.'], 'players' => ['Player Manager', 'Online players, inventories and moderation.'], 'importer' => ['Server Importer', 'Copy files from another host over SFTP or an archive link.'], 'versions' => ['Version Changer', 'Switch server software and version.'], 'eggchange' => ['Egg switching', 'Users can move a server to another egg in the same nest.'], 'startup' => ['Startup command editing', 'Users can run any command in their server’s container. Needs the startup.update permission.']] as $key => [$label, $help])
+        <div class="ax-toggles">
+        @foreach (['plugins' => ['Plugin Installer', 'Browse and add plugins.'], 'modpacks' => ['Modpack Installer', 'Install a whole modpack.'], 'bin' => ['Recycle Bin', 'Deleted files are kept for 3 days, hidden from the file manager and SFTP. They still use disk space. Restart Wings once after installing.'], 'wiper' => ['Server Wiper', 'Users can schedule file wipes, egg reinstalls and version installs.'], 'players' => ['Player Manager', 'Online players, inventories and moderation.'], 'importer' => ['Server Importer', 'Copy files from another host over SFTP or an archive link.'], 'versions' => ['Version Changer', 'Switch server software and version.'], 'eggchange' => ['Egg switching', 'Users can move a server to another egg in the same nest.'], 'startup' => ['Startup command editing', 'Users can run any command in their server’s container. Needs the startup.update permission.']] as $key => [$label, $help])
             <label class="ax-toggle">
                 <span><b>{{ $label }}</b><small>{{ $help }}</small></span>
                 <input type="checkbox" role="switch" name="{{ $key }}" value="1" {{ $config[$key] ? 'checked' : '' }}>
             </label>
         @endforeach
+        </div>
         <h3>Which servers get each installer</h3>
         <p class="ax-help">Tick whole nests or single eggs. An installer with nothing ticked appears on no server.</p>
         @php $targets = \Pterodactyl\Http\Controllers\Admin\SmokepaneController::targets(); @endphp

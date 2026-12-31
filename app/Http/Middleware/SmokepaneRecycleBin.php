@@ -23,7 +23,7 @@ class SmokepaneRecycleBin
         $server = $request->route('server');
         abort_unless($request->user()->can(Permission::ACTION_FILE_DELETE, $server), 403);
         $data = $request->validate([
-            'root' => 'required|nullable|string',
+            'root' => ['required', 'nullable', 'string', 'not_regex:~(^|/)\.\.(/|$)~'],
             'files' => 'required|array|max:1000',
             // Nothing that could climb out of the folder it is moved into.
             'files.*' => ['required', 'string', 'not_regex:~(^|/)\.{1,2}(/|$)|^/*$~'],

@@ -24,9 +24,9 @@ class JsonFile
         return self::$cache[$path][1];
     }
 
-    public static function write(string $path, string $contents): void
+    public static function write(string $path, string $contents, int $mode = 0644): void
     {
-        File::replace($path, $contents, 0644);
+        File::replace($path, $contents, $mode);
         unset(self::$cache[$path]);
     }
 }

@@ -162,7 +162,10 @@ class SplitService
                 $this->sync($parent);
                 throw $exception;
             }
-            DB::table('smokepane_splits')->insert(['parent_id' => $parent->id, 'server_id' => $child->id]);
+            DB::table('smokepane_splits')->insert([
+                'parent_id' => $parent->id, 'server_id' => $child->id,
+                'shortfall' => $values['allocation_limit'] + 1 - $taken['allocation_limit'],
+            ]);
             $this->sync($parent);
 
             return $child;
@@ -174,6 +177,7 @@ class SplitService
         $this->locked($parent, function (Server $parent) use ($child, $input) {
             $child->refresh();
             $parentValues = $childValues = [];
+            $shortfall = 0;
             foreach (self::RESOURCES as $key => $column) {
                 $value = (int) $input[$key];
                 $delta = $value - (int) $child->$column;
@@ -187,15 +191,23 @@ class SplitService
                 }
                 $childValues[$column] = $value;
                 $parentValues[$column] = max(0, (int) $parent->$column - $delta);
+                if ($key === 'allocations') {
+                    // Track what was never taken from, or has now been returned to, the main server.
+                    $row = DB::table('smokepane_splits')->where('server_id', $child->id);
+                    $owed = (int) $row->value('shortfall');
+                    $shortfall = $delta > 0 ? $owed + max(0, $delta - (int) $parent->$column) : max(0, $owed + $delta);
+                    $parentValues[$column] = max(0, (int) $parent->$column - $delta - ($delta < 0 ? min($owed, -$delta) : 0));
+                }
             }
             $delta = $childValues['allocation_limit'] - (int) $child->allocation_limit;
             $give = $delta > 0 ? $this->take($parent, $delta) : [];
             $back = $delta < 0
                 ? self::extraPorts($child)->reverse()->take(max(0, self::used($child, 'allocations') - $childValues['allocation_limit']))->values()->all()
                 : [];
-            DB::transaction(function () use ($parent, $child, $parentValues, $childValues, $input, $give, $back) {
+            DB::transaction(function () use ($parent, $child, $parentValues, $childValues, $input, $give, $back, $shortfall) {
                 $this->move($give, $child);
                 $this->move($back, $parent);
+                DB::table('smokepane_splits')->where('server_id', $child->id)->update(['shortfall' => $shortfall]);
                 $parent->forceFill($parentValues)->saveOrFail();
                 $child->forceFill($childValues + ['name' => $input['name']])->saveOrFail();
             });
@@ -221,7 +233,8 @@ class SplitService
             $values[$column] = (int) $child->$column;
         }
         // The split's address port goes back too, along with any extra ports it holds.
-        $values['allocation_limit']++;
+        $owed = (int) DB::table('smokepane_splits')->where('server_id', $child->id)->value('shortfall');
+        $values['allocation_limit'] = max(0, $values['allocation_limit'] + 1 - $owed);
         $service = app(self::class);
         $service->move(Allocation::query()->where('server_id', $child->id)->pluck('id')->all(), $parent);
         $service->shift($parent, $values, 1);

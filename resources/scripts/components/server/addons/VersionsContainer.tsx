@@ -5,7 +5,7 @@ import { ServerContext } from '@/state/server';
 import * as I from '@/components/smokepane/Icons';
 import InstallModal, { Build } from './InstallModal';
 import useConfig from '@/components/smokepane/config';
-import { get, pull } from './lib';
+import { get, replace } from './lib';
 import { PageHead, SearchBox } from './PageHead';
 
 const FILL = 'https://fill.papermc.io/v3/projects';
@@ -81,7 +81,7 @@ const about: Record<string, { kind: string; text: string }> = {
     Waterfall: { kind: 'Proxy', text: 'BungeeCord fork, no longer maintained. Prefer Velocity for new networks.' },
 };
 
-const builtin: Record<string, Type> = {
+export const builtin: Record<string, Type> = {
     Paper: fill('paper', 'https://assets.papermc.io/brand/papermc_logo.256.png'),
     Folia: fill('folia', `${ICONS}/papermc-folia.svg`),
     Velocity: fill('velocity', 'https://assets.papermc.io/brand/velocity_logo_blue.min.svg'),
@@ -177,7 +177,7 @@ export default () => {
 
     const install = async (progress: (s: string) => void, version: string, build: Build) => {
         progress(`Downloading ${picked} ${version}…`);
-        await pull(server.uuid, await type.url(version, build.value), '/', file);
+        await replace(server.uuid, await type.url(version, build.value), file);
         return `${picked} ${version} (${build.label}) installed as ${file}. Check that your Java image supports it, then start the server.`;
     };
 
@@ -187,7 +187,7 @@ export default () => {
         <ServerContentBlock title={'Versions'}>
             {!offline && <p role={'alert'}>Stop the server to change its version.</p>}
             <section className={'panel w-full space-y-4'}>
-                <PageHead icon={'Layers'} title={'Server software'} sub={`Installing replaces ${file}.`} />
+                <PageHead icon={'Layers'} title={'Server software'} sub={`Installing replaces ${file}. The old file is kept as ${file}.bak.`} />
                 <SearchBox value={query} label={'Search software'} onChange={setQuery} />
                 <div role={'group'} aria-label={'Filter by category'} className={'flex flex-wrap gap-2'}>
                     {['All', ...groups.map((t) => t.label)].map((label) => (
