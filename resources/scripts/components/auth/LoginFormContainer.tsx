@@ -7,6 +7,7 @@ import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import useConfig from '@/components/smokepane/config';
 import Turnstile from '@/components/smokepane/Turnstile';
+import ProviderIcon from '@/components/auth/ProviderIcon';
 
 const errors: Record<string, string> = {
     unavailable: 'That sign-in method is not available.',
@@ -21,15 +22,12 @@ const Providers = () => {
 
     return (
         <div className={'mt-6'}>
-            <p className={'mb-3 flex items-center gap-3 text-xs text-mute'}>
-                <span className={'h-px flex-1 bg-white/10'} />
-                or
-                <span className={'h-px flex-1 bg-white/10'} />
-            </p>
-            <div className={'flex flex-col gap-2'}>
+            <p className={'sp-or'}>or continue with</p>
+            <div className={'sp-sso'} data-many={sso.length > 2 || undefined}>
                 {sso.map((p) => (
-                    <a key={p.id} className={'btn btn-ghost btn-lg w-full justify-center border border-white/10 no-underline'} href={`/auth/sso/${p.id}`}>
-                        Continue with {p.name}
+                    <a key={p.id} className={'sp-sso-btn'} href={`/auth/sso/${p.id}`} aria-label={`Continue with ${p.name}`}>
+                        <ProviderIcon id={p.id} />
+                        <span>{p.name}</span>
                     </a>
                 ))}
             </div>
@@ -62,7 +60,7 @@ export default forwardRef<HTMLFormElement, Props>(({ title, ...props }, ref) => 
                 </p>
             )}
             <Form {...props} ref={ref} className={'block w-full'}>
-                <div className={'panel w-full'}>
+                <div className={'panel sp-auth-card w-full'}>
                     {props.children}
                     {turnstile && (login || pathname === '/auth/password') && <Turnstile siteKey={turnstile} />}
                     {login && <Providers />}

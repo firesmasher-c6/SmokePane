@@ -1,3 +1,4 @@
+import ask from '@/components/smokepane/dialog';
 import React, { useState } from 'react';
 import getBackupDownloadUrl from '@/api/server/backups/getBackupDownloadUrl';
 import useFlash from '@/plugins/useFlash';
@@ -103,9 +104,18 @@ export default ({ backup }: Props) => {
                     false
                 )
             )
-            .catch((error) => alert(httpErrorToHuman(error)))
+            .catch((error) => ask({ title: 'Something went wrong', message: httpErrorToHuman(error), notice: true }))
             .then(() => setModal(''));
     };
+
+    const askDelete = () =>
+        ask({
+            title: `Delete ${backup.name}?`,
+            message: 'The backup cannot be recovered once deleted.',
+            confirm: 'Delete',
+            danger: true,
+            type: backup.name,
+        }).then((ok) => ok && doDeletion());
 
     return (
         <>
@@ -142,15 +152,6 @@ export default ({ backup }: Props) => {
                     </label>
                 </p>
             </Dialog.Confirm>
-            <Dialog.Confirm
-                title={`Delete "${backup.name}"`}
-                confirm={'Continue'}
-                open={modal === 'delete'}
-                onClose={() => setModal('')}
-                onConfirmed={doDeletion}
-            >
-                This is a permanent operation. The backup cannot be recovered once deleted.
-            </Dialog.Confirm>
             <SpinnerOverlay visible={loading} fixed />
             {backup.isSuccessful ? (
                 <>
@@ -170,7 +171,7 @@ export default ({ backup }: Props) => {
                                 {backup.isLocked ? 'Unlock' : 'Lock'}
                             </button>
                             {!backup.isLocked && (
-                                <button type={'button'} className={'btn btn-sm'} data-danger onClick={() => setModal('delete')}>
+                                <button type={'button'} className={'btn btn-sm'} data-danger onClick={askDelete}>
                                     Delete
                                 </button>
                             )}
@@ -179,7 +180,7 @@ export default ({ backup }: Props) => {
                 </>
             ) : (
                 <Can action={'backup.delete'}>
-                    <button type={'button'} className={'btn btn-sm'} data-danger onClick={() => setModal('delete')}>
+                    <button type={'button'} className={'btn btn-sm'} data-danger onClick={askDelete}>
                         Delete
                     </button>
                 </Can>

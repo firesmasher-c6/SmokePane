@@ -1,3 +1,4 @@
+import ask from '@/components/smokepane/dialog';
 import React, { useEffect, useRef, useState } from 'react';
 import http from '@/api/http';
 import { ServerContext } from '@/state/server';
@@ -16,7 +17,6 @@ export default () => {
     const [value, setValue] = useState('');
     const [visible, setVisible] = useState(false);
     const [busy, setBusy] = useState(false);
-    const [confirm, setConfirm] = useState('');
     const [error, setError] = useState('');
     const [note, setNote] = useState('');
 
@@ -47,7 +47,6 @@ export default () => {
             .catch((e) => setError(explain(e)))
             .then(() => {
                 setBusy(false);
-                setConfirm('');
             });
     };
 
@@ -112,16 +111,18 @@ export default () => {
                                             </button>
                                             <button
                                                 type={'button'}
-                                                className={confirm === key ? 'btn btn-sm' : 'btn sp-icon'}
+                                                className={'btn sp-icon'}
                                                 data-danger
                                                 title={'Delete'}
-                                                aria-label={confirm === key ? `Confirm delete ${key}` : `Delete ${key}`}
+                                                aria-label={`Delete ${key}`}
                                                 disabled={busy}
-                                                onBlur={() => setConfirm('')}
-                                                onClick={() => (confirm === key ? change(() => http.delete(`${url}/${key}`), false) : setConfirm(key))}
+                                                onClick={() =>
+                                                    ask({ title: `Delete ${key}?`, confirm: 'Delete', danger: true, type: key }).then(
+                                                        (ok) => ok && change(() => http.delete(`${url}/${key}`), false)
+                                                    )
+                                                }
                                             >
                                                 <I.Trash />
-                                                {confirm === key && 'Confirm'}
                                             </button>
                                         </div>
                                     </li>

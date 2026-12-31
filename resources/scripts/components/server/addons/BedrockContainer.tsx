@@ -1,3 +1,4 @@
+import ask from '@/components/smokepane/dialog';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ServerContext } from '@/state/server';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
@@ -15,7 +16,6 @@ export default () => {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
-    const [confirm, setConfirm] = useState('');
 
     const load = () =>
         installed(fs)
@@ -39,7 +39,6 @@ export default () => {
             .then(load)
             .then(() => {
                 setBusy(false);
-                setConfirm('');
             });
     };
 
@@ -107,10 +106,12 @@ export default () => {
                                         className={'btn btn-sm'}
                                         disabled={busy}
                                         onClick={() =>
-                                            confirm === p.id ? run(() => uninstall(fs, p).then(() => `Removed ${p.name}.`)) : setConfirm(p.id)
+                                            ask({ title: `Remove ${p.name}?`, confirm: 'Remove', danger: true, type: p.name }).then(
+                                                (ok) => ok && run(() => uninstall(fs, p).then(() => `Removed ${p.name}.`))
+                                            )
                                         }
                                     >
-                                        {confirm === p.id ? 'Confirm remove' : 'Remove'}
+                                        Remove
                                     </button>
                                 </Can>
                             </li>

@@ -30,7 +30,7 @@
     .rl-admins { margin: 32px 0 0; }
     .rl-admins label { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); }
     .rl-admins select { width: 220px; }
-    .rl-save { position: sticky; bottom: 0; display: flex; justify-content: flex-end; margin-top: 16px; padding: 14px 0; background: var(--bg); border-top: 1px solid var(--line-2); }
+    .rl-save { display: flex; justify-content: flex-end; margin-top: 16px; }
 </style>
 <form class="rl" method="POST" action="{{ route('admin.smokepane.roles') }}">
     @csrf

@@ -1,4 +1,4 @@
-# Smokepane 1.2.0
+# Smokepane 1.3.0
 
 A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 
@@ -7,19 +7,21 @@ A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 
 ## Video
 
-[![Watch the SmokePane video](images/thumbnail.png)](https://youtu.be/mlO7V0dnOvM)
+[![Watch the SmokePane video](images/thumbnail.png)](https://www.youtube.com/watch?v=y7nklm5GwkQ)
 
 ## Screenshots
 
-| Dashboard | Console |
+Each page with the default look and with custom appearance settings.
+
+| Default | Customized |
 | --- | --- |
-| ![Dashboard with server list and recent activity](images/dashboard.png) | ![Server console with power controls](images/console.png) |
-| **File manager** | **Plugin installer** |
-| ![File manager with trash bin button](images/files.png) | ![Plugin installer listing Modrinth plugins](images/plugins.png) |
-| **Startup settings** | **Activity log** |
-| ![Startup command, Docker image and variables](images/startup.png) | ![Server activity log](images/activity.png) |
-| **Resource graphs** | |
-| ![CPU, memory and network graphs](images/graphs.png) | |
+| ![Dashboard, default look](images/dashboard-default.png) | ![Dashboard, customized](images/dashboard.png) |
+| ![Console, default look](images/console-default.png) | ![Console, customized](images/console.png) |
+| ![File manager, default look](images/files-default.png) | ![File manager, customized](images/files.png) |
+| ![Plugin installer, default look](images/plugins-default.png) | ![Plugin installer, customized](images/plugins.png) |
+| ![Startup settings, default look](images/startup-default.png) | ![Startup settings, customized](images/startup.png) |
+| ![Activity log, default look](images/activity-default.png) | ![Activity log, customized](images/activity.png) |
+| ![Resource graphs, default look](images/graphs-default.png) | ![Resource graphs, customized](images/graphs.png) |
 
 ## Features
 
@@ -28,8 +30,12 @@ A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 - Command palette (Ctrl K) to jump to pages, server consoles and files
 - Collapsible sidebar (Ctrl B)
 - Custom panel logo
+- Privacy Settings: blur IP addresses, emails, keys and names (and optionally console output) until hovered, set from the dashboard sidebar and saved per browser
 - Panel Appearance: presets, colors, corner rounding, glass, font, background image and custom CSS
 - Redesigned dashboard and account pages
+- Dashboard with every server you can access, pinned servers, shared tags and split drop-downs
+- Redesigned two-factor page and login card with provider logos
+- Themed modals and confirmations, including sign out
 
 **Server tools**
 - File manager with drag and drop uploads, right-click menu, keyboard shortcuts and previews
@@ -47,6 +53,7 @@ A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 - Announcements: banners in the panel
 - Admin Roles: limit what each administrator can see and change
 - Split and subdomain slots per server, also through the application API and Paymenter
+- Version and new release notice on the admin overview
 - Egg Catalog: install, update and remove eggs from the official Pterodactyl repositories
 - Player Manager: online players, inventories, operator, whitelist, kick, ban and giving items
 - Environment variables: encrypted, masked and shown only to the server owner
@@ -61,7 +68,7 @@ A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 - What you need to build the panel's frontend (Node.js and Yarn).
 - The panel's usual cron entry for the scheduler, for SSO Rules, bandwidth and recycle bin cleanup.
 - A current Wings, for the recycle bin.
-- Outbound access to github.com for the Egg Catalog. The installers, version lists, images and fonts also load from third-party services.
+- Outbound access to github.com for the Egg Catalog, and to api.github.com for the update notice. The installers, version lists, images and fonts also load from third-party services.
 
 ## Install
 Run from this folder, with your panel's path:
@@ -75,10 +82,30 @@ The installer overwrites some panel files, including any you have customised. Or
 
 To reapply or update the theme, run the same commands again. After installing, restart Wings on every node so the recycle bin takes effect.
 
-## Panel Appearance
-Open **Admin > Panel Appearance**. Pick a preset or set the background, menu, sidebar, panel tint, text, accent and button colors, corner rounding, tint strength, blur, glow and font. You can also add a background image (`https://` URL) and custom CSS. **Save appearance** applies it to the client area and login page; users see it on their next page load. **Reset to default** restores the original look. The admin panel is not restyled. Images hosted elsewhere are loaded directly by each visitor's browser.
+## Dashboard
+The dashboard lists every server you own or that is shared with you. Pinned servers come first, then your own, then shared ones, which carry a **Shared** tag. Each card shows the node name and CPU, RAM and disk usage against the server's limits.
 
-The settings are saved in `public/smokepane/appearance.json` and `appearance.css`, which anyone can read. After updating from 1.2.0, rebuild the frontend once; later changes need no rebuild.
+On servers shared with you, the start, restart, stop and console buttons appear only if you have that permission.
+
+A main server with splits has a button that opens them underneath it. A split shared with you without its main server is listed on its own.
+
+Pins are saved per browser. Administrators no longer see other users' servers here; use the admin panel or search in the command palette (Ctrl K).
+
+## Console
+Below CPU and Memory, the **Uptime** card shows how long the server has run and graphs CPU and memory use, from the readings received while the page is open.
+
+Network figures come from Wings. A replacement node that does not measure traffic, and reports zero, shows 0 Bytes.
+
+## Sign-in page
+The two-factor page takes the 6-digit code or a 10-character recovery code in separate boxes, supports paste and autofill, and submits when the last character is entered.
+
+## Updates
+**Admin > Overview** shows the installed Smokepane version and tells you when [a newer release](https://github.com/firesmasher-c6/SmokePane/releases) is on GitHub. The panel server asks `api.github.com` and remembers the answer for 6 hours. Release tags are the theme version, such as `1.3.0`. Nothing is updated automatically.
+
+## Panel Appearance
+Open **Admin > Panel Appearance**. Pick a preset or set the background, menu, sidebar, panel tint, text, accent and button colors, corner rounding, tint strength, blur, glow and font. You can also add a background image (`https://` URL) and custom CSS. **Save appearance** applies it to the client area and login page; users see it on their next page load. **Reset to default** restores the original look. The admin panel follows the background, menu, text and corner settings. Images hosted elsewhere are loaded directly by each visitor's browser.
+
+The settings are saved in `public/smokepane/appearance.json` and `appearance.css`, which anyone can read. Changes need no frontend rebuild.
 
 ## Recycle bin
 On by default (**Admin > Add-ons > Installers**). Files deleted in the file manager move to `.smokepane-bin`, which is hidden from the file manager and SFTP, and are removed after 3 days. They still use disk space.
@@ -163,6 +190,8 @@ Rules apply only to users with a linked account. They are checked every five min
 2. Give the main server enough extra ports. Each split uses one port, plus its "Extra ports" value.
 3. On a server, open **Manage > Splitter**.
 
+A split can use any server type (egg) in the main server's nest.
+
 Only the server owner or an administrator can manage splits. Splits stay on the main server's node, are suspended and unsuspended with it, and cannot be split again.
 
 Deleting a split permanently deletes its files, databases and backups, and returns its resources and ports. **Deleting the main server also deletes all of its splits.**
@@ -179,6 +208,11 @@ Paymenter: run `php paymenter/patch.php /var/www/paymenter`, then set Splits and
 The limit on remote file downloads is raised to 100 per 10 minutes per server, for the installers.
 
 ## Uninstall
+> [!WARNING]
+> **Remove Smokepane only with `uninstall.sh`.** Deleting this folder, or deleting theme files by hand, does not undo the install. The copied files stay in your panel, so do the lines added to its route files and the scheduled task. Deleting only some of them can break the panel.
+>
+> Keep the `.smokepane-backup` folder inside your panel. The uninstaller needs it to restore the original files, and it changes nothing without it.
+
 ```sh
 sh uninstall.sh /var/www/pterodactyl
 cd /var/www/pterodactyl

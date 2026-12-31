@@ -22,10 +22,19 @@ class SmokepaneController extends Controller
     public const BUILTIN = ['Paper', 'Folia', 'Velocity', 'Purpur', 'Vanilla', 'Snapshot', 'Fabric',
         'Leaf', 'DivineMC', 'Canvas', 'Leaves', 'Pufferfish', 'ASPaper', 'Mohist', 'Arclight', 'Sponge', 'BungeeCord', 'Waterfall'];
 
+    /** The extension comes from the file's content and an allow list, never from its name. */
+    private static function imageExtension($upload): string
+    {
+        $extension = $upload->guessExtension();
+        abort_unless(in_array($extension, ['png', 'jpg', 'jpeg', 'webp', 'gif'], true), 422, 'Upload a PNG, JPEG, WebP or GIF image.');
+
+        return $extension;
+    }
+
     public static function config(): array
     {
         $file = public_path('smokepane/addons.json');
-        $saved = is_readable($file) ? json_decode(file_get_contents($file), true) : null;
+        $saved = \Pterodactyl\Services\Smokepane\JsonFile::read($file);
 
         $defaults = ['plugins' => true, 'modpacks' => true, 'versions' => true, 'off' => [], 'custom' => [], 'logo' => '', 'splitter' => false, 'split' => [], 'startup' => false, 'startupnests' => [], 'startupeggs' => [], 'eggchange' => true, 'importer' => false, 'subdomains' => false, 'players' => true, 'bin' => true];
         $config = array_merge($defaults, is_array($saved) ? $saved : []);
@@ -100,7 +109,7 @@ class SmokepaneController extends Controller
             }
             $icon = (string) ($item['icon'] ?? '');
             if ($upload = $request->file("software.$i.file")) {
-                $file = sha1_file($upload->getRealPath()) . '.' . $upload->extension();
+                $file = sha1_file($upload->getRealPath()) . '.' . self::imageExtension($upload);
                 File::ensureDirectoryExists(public_path('smokepane/icons'));
                 File::copy($upload->getRealPath(), public_path("smokepane/icons/$file"));
                 File::chmod(public_path("smokepane/icons/$file"), 0644);
@@ -169,7 +178,7 @@ class SmokepaneController extends Controller
 
         $logo = $request->boolean('logo_reset') ? '' : self::config()['logo'];
         if ($upload = $request->file('logo_file')) {
-            $name = sha1_file($upload->getRealPath()) . '.' . $upload->extension();
+            $name = sha1_file($upload->getRealPath()) . '.' . self::imageExtension($upload);
             File::ensureDirectoryExists(public_path('smokepane/icons'));
             File::copy($upload->getRealPath(), public_path("smokepane/icons/$name"));
             File::chmod(public_path("smokepane/icons/$name"), 0644);
@@ -186,7 +195,7 @@ class SmokepaneController extends Controller
         $turnstile = Turnstile::save((array) $request->input('turnstile', []));
 
         File::ensureDirectoryExists(public_path('smokepane'));
-        File::put(public_path('smokepane/addons.json'), json_encode(array_merge(self::config(), [
+        \Pterodactyl\Services\Smokepane\JsonFile::write(public_path('smokepane/addons.json'), json_encode(array_merge(self::config(), [
             'plugins' => $request->boolean('plugins'),
             'modpacks' => $request->boolean('modpacks'),
             'versions' => $request->boolean('versions'),

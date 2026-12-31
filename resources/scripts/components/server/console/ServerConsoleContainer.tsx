@@ -32,7 +32,43 @@ const Chip = ({ label, children, ratio }: { label: string; children: React.React
     </div>
 );
 
+type Sample = { cpu: number; memory: number };
+
+const SAMPLES = 60;
+
+// Both series are percentages of the server's limit, so they share one scale.
+const UptimeGraph = ({ history, label }: { history: Sample[]; label: React.ReactNode }) => {
+    const limits = ServerContext.useStoreState((state) => state.server.data!.limits);
+    const cpu = history.map((h) => (h.cpu / (limits.cpu || 100)) * 100);
+    const memory = history.map((h) => (limits.memory ? (h.memory / mbToBytes(limits.memory)) * 100 : 0));
+    const top = limits.cpu ? 100 : Math.max(100, ...cpu);
+    const points = (values: number[], max: number) =>
+        values.map((v, i) => `${SAMPLES - values.length + i},${38 - (Math.min(v, max) / max) * 36}`).join(' ');
+
+    return (
+        <div className={'stat-chip sp-uptime'}>
+            <dt className={'text-mute'}>Uptime</dt>
+            <dd className={'truncate'}>{label}</dd>
+            <dd className={'sp-graph'}>
+                {history.length > 1 ? (
+                    <svg viewBox={`0 0 ${SAMPLES - 1} 40`} preserveAspectRatio={'none'} role={'img'} aria-label={'CPU and memory use over the last minute'}>
+                        <polyline className={'sp-line-cpu'} points={points(cpu, top)} />
+                        <polyline className={'sp-line-ram'} points={points(memory, 100)} />
+                    </svg>
+                ) : (
+                    <span>No activity yet</span>
+                )}
+            </dd>
+            <dd className={'sp-legend'}>
+                <span data-series={'cpu'}>CPU</span>
+                <span data-series={'ram'}>Memory</span>
+            </dd>
+        </div>
+    );
+};
+
 const useStats = () => {
+    const [history, setHistory] = useState<Sample[]>([]);
     const [stats, setStats] = useState<Stats>({ memory: 0, cpu: 0, disk: 0, uptime: 0, tx: 0, rx: 0 });
     const status = ServerContext.useStoreState((state) => state.status.value);
     const connected = ServerContext.useStoreState((state) => state.socket.connected);
@@ -41,9 +77,14 @@ const useStats = () => {
         if (connected && instance) instance.send(SocketRequest.SEND_STATS);
     }, [instance, connected]);
 
+    useEffect(() => {
+        if (status === 'offline') setHistory([]);
+    }, [status]);
+
     useWebsocketEvent(SocketEvent.STATS, (data) => {
         try {
             const s = JSON.parse(data);
+            setHistory((h) => [...h.slice(1 - SAMPLES), { cpu: s.cpu_absolute, memory: s.memory_bytes }]);
             setStats({
                 memory: s.memory_bytes,
                 cpu: s.cpu_absolute,
@@ -57,10 +98,10 @@ const useStats = () => {
         }
     });
 
-    return stats;
+    return { stats, history };
 };
 
-const Resources = ({ stats }: { stats: Stats }) => {
+const Resources = ({ stats, history }: { stats: Stats; history: Sample[] }) => {
     const status = ServerContext.useStoreState((state) => state.status.value);
     const limits = ServerContext.useStoreState((state) => state.server.data!.limits);
     const off = !status || status === 'offline';
@@ -74,9 +115,10 @@ const Resources = ({ stats }: { stats: Stats }) => {
             <Chip label={'Memory'} ratio={limits.memory && !off ? stats.memory / mbToBytes(limits.memory) : 0}>
                 {off ? 'Offline' : `${bytesToString(stats.memory)} / ${limit(limits.memory)}`}
             </Chip>
-            <Chip label={'Uptime'}>
-                {stats.uptime > 0 && !off ? <UptimeDuration uptime={stats.uptime / 1000} /> : capitalize(status || 'offline')}
-            </Chip>
+            <UptimeGraph
+                history={off ? [] : history}
+                label={stats.uptime > 0 && !off ? <UptimeDuration uptime={stats.uptime / 1000} /> : capitalize(status || 'offline')}
+            />
         </dl>
     );
 };
@@ -168,7 +210,7 @@ const ServerConsoleContainer = () => {
     const name = ServerContext.useStoreState((state) => state.server.data!.name);
     const description = ServerContext.useStoreState((state) => state.server.data!.description);
     const status = ServerContext.useStoreState((state) => state.status.value);
-    const stats = useStats();
+    const { stats, history } = useStats();
     const isInstalling = ServerContext.useStoreState((state) => state.server.isInstalling);
     const isTransferring = ServerContext.useStoreState((state) => state.server.data!.isTransferring);
     const eggFeatures = ServerContext.useStoreState((state) => state.server.data!.eggFeatures, isEqual);
@@ -197,7 +239,7 @@ const ServerConsoleContainer = () => {
                 {description && <p className={'mt-2 text-mute'}>{description}</p>}
             </div>
             <div className={'mb-4 flex flex-wrap items-stretch justify-between gap-3'}>
-                <Resources stats={stats} />
+                <Resources stats={stats} history={history} />
                 <div className={'glass flex min-w-0 flex-col justify-between gap-3 self-stretch rounded-row p-2 lg:max-w-[38rem]'}>
                     <Power />
                     <Details stats={stats} />

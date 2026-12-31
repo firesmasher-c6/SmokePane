@@ -1,3 +1,4 @@
+import ask from '@/components/smokepane/dialog';
 import React, { useEffect, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faSearch, faTimes, faTrashAlt, faTrashRestore } from '@fortawesome/free-solid-svg-icons';
@@ -32,7 +33,6 @@ export default ({ uuid, canRestore, canDelete, onRestored, onClose }: Props) => 
     const [query, setQuery] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const [confirm, setConfirm] = useState(false);
 
     const load = () =>
         http.get(url).then(({ data }) => {
@@ -51,14 +51,12 @@ export default ({ uuid, canRestore, canDelete, onRestored, onClose }: Props) => 
     const picked = view.filter((i) => sel.includes(i.id)).map((i) => i.id);
     const all = view.length > 0 && picked.length === view.length;
     const toggle = (id: string) => {
-        setConfirm(false);
         setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
     };
 
     const run = (action: 'restore' | 'delete', ids: string[]) => {
         setBusy(true);
         setError('');
-        setConfirm(false);
         http.post(`${url}/${action}`, { items: ids })
             .then(({ data }) => {
                 if (data.failed.length) {
@@ -88,7 +86,7 @@ export default ({ uuid, canRestore, canDelete, onRestored, onClose }: Props) => 
                     <FontAwesomeIcon icon={faSearch} />
                     <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={'Search…'} />
                 </label>
-                <button type={'button'} className={'btn btn-ghost btn-sm'} aria-label={'Close'} onClick={onClose}>
+                <button type={'button'} className={'sp-x'} aria-label={'Close'} onClick={onClose}>
                     <FontAwesomeIcon icon={faTimes} />
                 </button>
             </header>
@@ -136,9 +134,19 @@ export default ({ uuid, canRestore, canDelete, onRestored, onClose }: Props) => 
                         className={'btn btn-ghost'}
                         data-danger
                         disabled={busy || !picked.length}
-                        onClick={() => (confirm ? run('delete', picked) : setConfirm(true))}
+                        onClick={() => {
+                            const one = picked.length === 1 && view.find((i) => i.id === picked[0]);
+                            const name = one ? one.path.split('/').pop()! : `delete ${picked.length} items`;
+                            ask({
+                                title: one ? `Delete ${name} forever?` : `Delete ${picked.length} items forever?`,
+                                message: 'This cannot be undone.',
+                                confirm: 'Delete forever',
+                                danger: true,
+                                type: name,
+                            }).then((ok) => ok && run('delete', picked));
+                        }}
                     >
-                        <FontAwesomeIcon icon={faTrashAlt} /> {confirm ? 'Confirm permanent delete' : 'Delete forever'}
+                        <FontAwesomeIcon icon={faTrashAlt} /> Delete forever
                     </button>
                 )}
                 {canRestore && (

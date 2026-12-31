@@ -25,6 +25,7 @@ import { httpErrorToHuman } from '@/api/http';
 import { encodePathSegments, hashToPath } from '@/helpers';
 import { usePermissions } from '@/plugins/usePermissions';
 import FilePreview from './FilePreview';
+import confirmDialog from '@/components/smokepane/dialog';
 import TrashBin from './TrashBin';
 import useConfig from '@/components/smokepane/config';
 import { lookFor, previewType } from './fileTypes';
@@ -318,15 +319,18 @@ export default () => {
             submit: 'Move',
             run: (to) => join(to) !== dir && move(dir, list, join(to)),
         });
-    const askDelete = (list: string[]) =>
-        setAsk({
+    const askDelete = (list: string[]) => {
+        const name = list.length === 1 ? list[0] : `delete ${list.length} items`;
+        confirmDialog({
             title: `Delete ${list.length === 1 ? list[0] : `${list.length} items`}?`,
-            text: config.bin
+            message: config.bin
                 ? 'Deleted items can be recovered from the trash bin for 3 days, if this node supports it.'
                 : 'This cannot be undone. Folders are deleted with everything inside them.',
-            submit: 'Delete',
-            run: () => run(() => deleteFiles(uuid, dir, list)),
-        });
+            confirm: 'Delete',
+            danger: true,
+            type: name,
+        }).then((ok) => ok && run(() => deleteFiles(uuid, dir, list)));
+    };
     const askMode = (f: FileObject) =>
         setAsk({
             title: `Permissions of ${f.name}`,

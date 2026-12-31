@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Pterodactyl\Models\Server;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Pterodactyl\Repositories\Wings\DaemonFileRepository;
 use Pterodactyl\Repositories\Wings\DaemonServerRepository;
 use Pterodactyl\Http\Controllers\Admin\SmokepaneController;
@@ -25,7 +26,8 @@ class RecycleBin
 
     public static function enabled(): bool
     {
-        return (bool) (SmokepaneController::config()['bin'] ?? true);
+        // Without the table a deleted file could not be listed or restored.
+        return (SmokepaneController::config()['bin'] ?? true) && Schema::hasTable(self::TABLE);
     }
 
     /** Added whether or not the add-on is on, so what is already binned stays hidden. */
@@ -65,17 +67,19 @@ class RecycleBin
         }
         $repository = app(DaemonFileRepository::class)->setServer($server);
         $bin = self::FOLDER . "/$id";
+        // Recorded first, so nothing is ever moved without a way back.
+        DB::table(self::TABLE)->insert([
+            'server_id' => $server->id, 'folder' => $id,
+            'paths' => json_encode(array_map(fn ($m) => ['from' => $m['from'], 'name' => substr($m['to'], strlen($stage) + 1)], $moves)), 'created_at' => Carbon::now(),
+        ]);
         try {
             $repository->renameFiles('/', $moves);
             $repository->renameFiles('/', [['from' => $stage, 'to' => $bin]]);
         } catch (\Throwable $e) {
             rescue(fn () => $repository->renameFiles('/', array_map(fn ($m) => ['from' => $m['to'], 'to' => $m['from']], $moves)));
+            DB::table(self::TABLE)->where('folder', $id)->delete();
             throw $e;
         }
-        DB::table(self::TABLE)->insert([
-            'server_id' => $server->id, 'folder' => $id,
-            'paths' => json_encode(array_map(fn ($m) => ['from' => $m['from'], 'name' => substr($m['to'], strlen($stage) + 1)], $moves)), 'created_at' => Carbon::now(),
-        ]);
     }
 
     /** Older rows hold only the original path, where the name in the bin is its last part. */
@@ -143,8 +147,8 @@ class RecycleBin
             } finally {
                 if ($entries) {
                     $repository->renameFiles('/', [['from' => $stage, 'to' => $bin]]);
-                    // Keys are renumbered, so the list is reloaded after every change.
-                    $record->update(['paths' => json_encode(array_values($entries))]);
+                    // Keys are kept, so an id held by another open tab never points at a different item.
+                    $record->update(['paths' => json_encode((object) $entries)]);
                 } else {
                     rescue(fn () => $repository->deleteFiles('/', [$stage]));
                     $record->delete();

@@ -1,3 +1,4 @@
+import ask from '@/components/smokepane/dialog';
 import React, { useEffect, useState } from 'react';
 import http from '@/api/http';
 import { ServerContext } from '@/state/server';
@@ -25,7 +26,6 @@ export default () => {
     const [domain, setDomain] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const [confirm, setConfirm] = useState(0);
 
     const load = () =>
         http.get(url).then(({ data }) => {
@@ -46,7 +46,6 @@ export default () => {
             .catch((e) => setError(explain(e)))
             .then(() => {
                 setBusy(false);
-                setConfirm(0);
             });
     };
 
@@ -108,9 +107,13 @@ export default () => {
                                             type={'button'}
                                             className={'btn btn-sm'}
                                             disabled={busy}
-                                            onClick={() => (confirm === r.id ? run(() => http.delete(`${url}/${r.id}`)) : setConfirm(r.id))}
+                                            onClick={() =>
+                                                ask({ title: `Delete ${r.name}.${r.domain}?`, confirm: 'Delete', danger: true, type: `${r.name}.${r.domain}` }).then(
+                                                    (ok) => ok && run(() => http.delete(`${url}/${r.id}`))
+                                                )
+                                            }
                                         >
-                                            {confirm === r.id ? 'Confirm delete' : 'Delete'}
+                                            Delete
                                         </button>
                                     </Can>
                                 </li>

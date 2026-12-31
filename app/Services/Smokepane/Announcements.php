@@ -26,7 +26,7 @@ class Announcements
 
     public static function all(): array
     {
-        $saved = is_readable(self::file()) ? json_decode(file_get_contents(self::file()), true) : null;
+        $saved = \Pterodactyl\Services\Smokepane\JsonFile::read(self::file());
 
         return is_array($saved) ? $saved : [];
     }

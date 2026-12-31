@@ -34,7 +34,7 @@ class SsoRules
 
     public static function config(): array
     {
-        $saved = is_readable(self::file()) ? json_decode(file_get_contents(self::file()), true) : null;
+        $saved = \Pterodactyl\Services\Smokepane\JsonFile::read(self::file());
 
         return array_merge(['token' => '', 'secret' => '', 'rules' => []], is_array($saved) ? $saved : []);
     }
@@ -43,7 +43,7 @@ class SsoRules
     public static function save(array $rules, string $token, string $secret): void
     {
         $old = self::config();
-        File::put(self::file(), json_encode([
+        \Pterodactyl\Services\Smokepane\JsonFile::write(self::file(), json_encode([
             'token' => $token !== '' ? Crypt::encryptString($token) : $old['token'],
             'secret' => $secret !== '' ? Crypt::encryptString($secret) : $old['secret'],
             'rules' => $rules,
@@ -120,7 +120,7 @@ class SsoRules
                     $request = Http::withHeaders([
                         'Authorization' => 'Bot ' . Crypt::decryptString($config['token']),
                         // Discord may block requests without this User-Agent format.
-                        'User-Agent' => 'DiscordBot (' . config('app.url') . ', 1.2.0)',
+                        'User-Agent' => 'DiscordBot (' . config('app.url') . ', 1.3.0)',
                     ])->timeout(5);
                     $response = $want ? $request->withBody('', 'application/json')->put($url) : $request->delete($url);
                     // 10007: not in the Discord server yet. Try again later.

@@ -2,7 +2,6 @@
 
 namespace Pterodactyl\Http\Controllers\Admin;
 
-use Pterodactyl\Models\Egg;
 use Illuminate\Http\Request;
 use Pterodactyl\Models\Server;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +22,6 @@ class SmokepaneSplitterController extends Controller
 
         return view('admin.smokepane-splitter', [
             'settings' => SplitService::settings(),
-            'eggs' => Egg::query()->with('nest')->orderBy('nest_id')->orderBy('name')->get(),
             'servers' => $servers,
             'search' => $search,
             'limits' => DB::table('smokepane_split_limits')->pluck('splits', 'server_id'),
@@ -41,16 +39,13 @@ class SmokepaneSplitterController extends Controller
             'databases' => 'required|integer|min:0',
             'allocations' => 'required|integer|min:0',
             'backups' => 'required|integer|min:0',
-            'eggs' => 'nullable|array',
-            'eggs.*' => 'integer|exists:eggs,id',
         ]);
-        $data['eggs'] = array_map('intval', $data['eggs'] ?? []);
         foreach ($data as $key => $value) {
-            $data[$key] = is_array($value) ? $value : (int) $value;
+            $data[$key] = (int) $value;
         }
 
         File::ensureDirectoryExists(public_path('smokepane'));
-        File::put(public_path('smokepane/addons.json'), json_encode(array_merge(
+        \Pterodactyl\Services\Smokepane\JsonFile::write(public_path('smokepane/addons.json'), json_encode(array_merge(
             SmokepaneController::config(),
             ['splitter' => $request->boolean('enabled'), 'split' => $data]
         )));

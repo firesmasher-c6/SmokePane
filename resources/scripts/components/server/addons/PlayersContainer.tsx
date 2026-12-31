@@ -1,3 +1,4 @@
+import confirmDialog from '@/components/smokepane/dialog';
 import React, { useEffect, useRef, useState } from 'react';
 import http from '@/api/http';
 import { ServerContext } from '@/state/server';
@@ -73,7 +74,6 @@ export default () => {
     const [count, setCount] = useState('1');
     const [note, setNote] = useState('');
     const [error, setError] = useState('');
-    const [confirm, setConfirm] = useState('');
     const current = useRef('');
     current.current = picked;
     const running = status === 'running';
@@ -128,7 +128,6 @@ export default () => {
         setBag(undefined);
         setNote('');
         setError('');
-        setConfirm('');
         if (!player?.uuid) return;
         let live = true;
         inventory(uuid, player.uuid)
@@ -165,22 +164,21 @@ export default () => {
 
     const action = (icon: keyof typeof I, label: string, command: string, done: string, danger = false) => {
         const Icon = I[icon];
-        const asking = danger && confirm === command;
         return (
             <button
                 type={'button'}
                 className={'btn btn-sm'}
                 data-danger={danger || undefined}
                 disabled={!running}
-                onBlur={() => setConfirm('')}
                 onClick={() => {
-                    if (danger && !asking) return setConfirm(command);
-                    setConfirm('');
-                    run(command, done);
+                    if (!danger) return void run(command, done);
+                    confirmDialog({ title: `${label}?`, message: `Runs “${command}” on the server.`, confirm: label, danger }).then(
+                        (ok) => ok && run(command, done)
+                    );
                 }}
             >
                 <Icon />
-                {asking ? `Confirm ${label.toLowerCase()}` : label}
+                {label}
             </button>
         );
     };

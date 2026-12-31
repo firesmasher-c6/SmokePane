@@ -28,7 +28,7 @@ class Sso
 
     public static function all(): array
     {
-        $saved = is_readable(self::file()) ? json_decode(file_get_contents(self::file()), true) : null;
+        $saved = \Pterodactyl\Services\Smokepane\JsonFile::read(self::file());
 
         return is_array($saved) ? $saved : [];
     }
@@ -56,7 +56,7 @@ class Sso
                 $public[] = ['id' => $id, 'name' => $id === 'oidc' ? ($item['name'] ?: 'SSO') : $preset['label']];
             }
         }
-        File::put(self::file(), json_encode($out));
+        \Pterodactyl\Services\Smokepane\JsonFile::write(self::file(), json_encode($out));
         File::chmod(self::file(), 0600);
 
         return $public;

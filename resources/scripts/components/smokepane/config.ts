@@ -15,9 +15,14 @@ export default () => {
     const [config, setConfig] = useState(defaults);
     useEffect(() => {
         fetch('/smokepane/addons.json', { cache: 'no-store' })
-            .then((r) => (r.ok ? r.json() : {}))
+            .then((r) => {
+                // No file yet means nothing has been switched off.
+                if (r.status === 404) return {};
+                if (!r.ok) throw new Error('unreadable');
+                return r.json();
+            })
             .then((saved) => setConfig({ ...defaults, ...saved }))
-            .catch(() => undefined);
+            .catch(() => setConfig({ ...defaults, plugins: false, modpacks: false, versions: false }));
     }, []);
     return config;
 };

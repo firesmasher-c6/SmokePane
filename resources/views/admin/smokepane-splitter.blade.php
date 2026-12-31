@@ -23,14 +23,7 @@
                     </div>
                 @endforeach
             </div>
-            <p class="help-block">Minimums apply to every split and to what the main server keeps. Servers with unlimited (0) memory, CPU or disk cannot be split.</p>
-            <label for="sp-eggs">Extra server types a split may use</label>
-            <select class="form-control" id="sp-eggs" name="eggs[]" multiple size="8">
-                @foreach ($eggs as $egg)
-                    <option value="{{ $egg->id }}" {{ in_array($egg->id, $settings['eggs']) ? 'selected' : '' }}>{{ $egg->nest->name }} / {{ $egg->name }}</option>
-                @endforeach
-            </select>
-            <p class="help-block">The main server’s own type is always allowed.</p>
+            <p class="help-block">Minimums apply to every split and to what the main server keeps. Servers with unlimited (0) memory, CPU or disk cannot be split. A split can use any server type in the main server’s nest.</p>
         </div>
         <div class="box-footer"><button type="submit" class="btn btn-primary pull-right">Save settings</button></div>
     </div>

@@ -1,46 +1,60 @@
 import Spinner from '@/components/elements/Spinner';
 import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useStoreState } from 'easy-peasy';
 import useSWR from 'swr';
-import { Server } from '@/api/server/getServer';
-import getServers from '@/api/getServers';
+import { rawDataToServerObject, Server } from '@/api/server/getServer';
 import getServerResourceUsage, { ServerStats } from '@/api/server/getServerResourceUsage';
-import { PaginatedResult } from '@/api/http';
+import http from '@/api/http';
 import { useActivityLogs } from '@/api/account/activity';
-import ServerRow, { stateOf } from '@/components/dashboard/ServerRow';
+import ServerRow, { SplitRow, stateOf } from '@/components/dashboard/ServerRow';
 import { useTranslation } from 'react-i18next';
 import PageContentBlock from '@/components/elements/PageContentBlock';
-import Pagination from '@/components/elements/Pagination';
 import useFlash from '@/plugins/useFlash';
 import { usePersistedState } from '@/plugins/usePersistedState';
 import { LayoutGrid, List, Search } from '@/components/smokepane/Icons';
+
+interface Entry {
+    server: Server;
+    owner: boolean;
+}
+
+const getAllServers = async (): Promise<Entry[]> => {
+    const out: Entry[] = [];
+    let page = 1;
+    let pages = 1;
+    do {
+        const { data } = await http.get('/api/client', { params: { page, per_page: 100 } });
+        out.push(...data.data.map((raw: any) => ({ server: rawDataToServerObject(raw), owner: !!raw.attributes.server_owner })));
+        pages = data.meta.pagination.total_pages;
+    } while (page++ < pages);
+    return out;
+};
 
 type Filter = 'all' | 'running' | 'offline' | 'blocked';
 const FILTERS: Record<Filter, string> = { all: 'All', running: 'Active', offline: 'Stopped', blocked: 'Unavailable' };
 const kind = (state: string): Filter => (state === 'running' || state === 'starting' ? 'running' : state === 'offline' || state === 'stopping' ? 'offline' : 'blocked');
 
 export default () => {
-    const { search } = useLocation();
-    const defaultPage = Number(new URLSearchParams(search).get('page') || '1');
-    const [page, setPage] = useState(!isNaN(defaultPage) && defaultPage > 0 ? defaultPage : 1);
     const { clearFlashes, clearAndAddHttpError } = useFlash();
-    const { uuid, username, rootAdmin } = useStoreState((state) => state.user.data!);
-    const [showAdmin, setShowAdmin] = usePersistedState(`${uuid}:show_all_servers`, false);
+    const { uuid, username } = useStoreState((state) => state.user.data!);
     const [view, setView] = usePersistedState<'grid' | 'list'>(`${uuid}:fl_view`, 'grid');
     const [query, setQuery] = useState('');
     const [filter, setFilter] = useState<Filter>('all');
     const [stats, setStats] = useState<Record<string, ServerStats>>({});
+    const [pins, setPins] = usePersistedState<string[]>(`${uuid}:pinned_servers`, []);
+    const pinned = new Set(pins || []);
+    const [opened, setOpened] = useState<Record<string, boolean>>({});
 
-    const { data: servers, error } = useSWR<PaginatedResult<Server>>(
-        ['/api/client/servers', showAdmin && rootAdmin, page],
-        () => getServers({ page, type: showAdmin && rootAdmin ? 'admin' : undefined })
+    const { data: servers, error } = useSWR<Entry[]>(['/api/client/servers', uuid, 'dashboard'], getAllServers);
+    const { data: parents } = useSWR<Record<string, string>>(['/api/client/smokepane/split-map', uuid], () =>
+        http.get('/api/client/smokepane/split-map').then(({ data }) => data.splits)
     );
     const { t } = useTranslation('activity');
     const { data: activity } = useActivityLogs({ page: 1, sorts: { timestamp: -1 } });
 
-    const all = servers?.items || [];
+    const all = (servers || []).map((e) => e.server);
     const ids = all.map((s) => s.uuid).join();
 
     const load = useCallback(() => {
@@ -66,25 +80,30 @@ export default () => {
     }, [load]);
 
     useEffect(() => {
-        setPage(1);
-    }, [showAdmin]);
-
-    useEffect(() => {
-        if (servers && servers.pagination.currentPage > 1 && !servers.items.length) setPage(1);
-    }, [servers?.pagination.currentPage]);
-
-    useEffect(() => {
-        window.history.replaceState(null, document.title, `/${page <= 1 ? '' : `?page=${page}`}`);
-    }, [page]);
-
-    useEffect(() => {
         if (error) clearAndAddHttpError({ key: 'dashboard', error });
         if (!error) clearFlashes('dashboard');
     }, [error]);
 
     const kinds = all.map((s) => kind(stateOf(s, stats[s.uuid])));
     const count = (f: Filter) => (f === 'all' ? all.length : kinds.filter((k) => k === f).length);
-    const total = servers?.pagination.total ?? 0;
+    const total = all.length;
+
+    const visible = new Set(all.map((s) => s.uuid));
+    const parentOf = (s: Server) => (parents && visible.has(parents[s.uuid]) ? parents[s.uuid] : undefined);
+    const term = query.trim().toLowerCase();
+    const matches = (s: Server) => s.name.toLowerCase().includes(term) && (filter === 'all' || kind(stateOf(s, stats[s.uuid])) === filter);
+    // Own servers always come first; splits are listed under their main server.
+    const shown = (servers || [])
+        .filter((e) => !parentOf(e.server))
+        .sort(
+            (a, b) =>
+                Number(pinned.has(b.server.uuid)) - Number(pinned.has(a.server.uuid)) || Number(b.owner) - Number(a.owner)
+        )
+        .map((e) => {
+            const children = (servers || []).filter((c) => parentOf(c.server) === e.server.uuid);
+            return { ...e, children, hit: children.some((c) => matches(c.server)) };
+        })
+        .filter((e) => matches(e.server) || e.hit);
     const noun = (n: number) => (n === 1 ? 'server' : 'servers');
 
     const describe = (event: string, properties: Record<string, unknown>) =>
@@ -110,11 +129,6 @@ export default () => {
                         {username}: {total ? `${total} ${noun(total)}, ${count('running')} running` : 'no servers yet.'}
                     </p>
                 </div>
-                {rootAdmin && (
-                    <button type={'button'} className={'btn btn-sm'} aria-pressed={showAdmin} onClick={() => setShowAdmin((s) => !s)}>
-                        {showAdmin ? 'Show my servers' : "Show others' servers"}
-                    </button>
-                )}
             </div>
             {error && servers && (
                 <p role={'status'} className={'mb-4'}>
@@ -155,34 +169,55 @@ export default () => {
                                 </button>
                             ))}
                         </div>
-                        {servers && (
-                            <Pagination data={servers} onPageSelect={setPage}>
-                                {({ items }) => {
-                                    const shown = items.filter(
-                                        (s) =>
-                                            s.name.toLowerCase().includes(query.trim().toLowerCase()) &&
-                                            (filter === 'all' || kind(stateOf(s, stats[s.uuid])) === filter)
-                                    );
-                                    return shown.length ? (
-                                        <ul
-                                            className={
-                                                view === 'list'
-                                                    ? 'glass animate-fade divide-y divide-white/[0.07] overflow-hidden rounded-panel'
-                                                    : 'grid animate-fade grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-4'
-                                            }
-                                        >
-                                            {shown.map((s) => (
-                                                <ServerRow key={s.uuid} server={s} stats={stats[s.uuid]} list={view === 'list'} reload={load} />
-                                            ))}
-                                        </ul>
-                                    ) : (
-                                        <EmptyState icon={'Server'}>
-                                            {items.length ? 'No servers match your filter.' : 'There are no servers to show.'}
-                                        </EmptyState>
-                                    );
-                                }}
-                            </Pagination>
-                        )}
+                        {servers &&
+                            (shown.length ? (
+                                <ul
+                                    className={
+                                        view === 'list'
+                                            ? 'glass animate-fade divide-y divide-white/[0.07] overflow-hidden rounded-panel'
+                                            : 'grid animate-fade grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] items-start gap-4'
+                                    }
+                                >
+                                    {shown.map(({ server, owner, children, hit }) => {
+                                        const open = opened[server.uuid] ?? (hit && (term !== '' || filter !== 'all'));
+                                        return (
+                                            <ServerRow
+                                                key={server.uuid}
+                                                server={server}
+                                                stats={stats[server.uuid]}
+                                                list={view === 'list'}
+                                                reload={load}
+                                                shared={!owner}
+                                                pinned={pinned.has(server.uuid)}
+                                                onPin={() =>
+                                                    setPins(
+                                                        pinned.has(server.uuid)
+                                                            ? (pins || []).filter((id) => id !== server.uuid)
+                                                            : [...(pins || []), server.uuid]
+                                                    )
+                                                }
+                                                splits={children.length}
+                                                open={open}
+                                                onToggle={() => setOpened((o) => ({ ...o, [server.uuid]: !open }))}
+                                            >
+                                                {children.map((c) => (
+                                                    <SplitRow
+                                                        key={c.server.uuid}
+                                                        server={c.server}
+                                                        stats={stats[c.server.uuid]}
+                                                        reload={load}
+                                                        shared={!c.owner}
+                                                    />
+                                                ))}
+                                            </ServerRow>
+                                        );
+                                    })}
+                                </ul>
+                            ) : (
+                                <EmptyState icon={'Server'}>
+                                    {all.length ? 'No servers match your filter.' : 'There are no servers to show.'}
+                                </EmptyState>
+                            ))}
                     </section>
                 </div>
 

@@ -170,15 +170,21 @@
             document.querySelectorAll('[data-install]').forEach(function (form) {
                 form.addEventListener('submit', function (event) {
                     event.preventDefault();
-                    if (form.dataset.update && !window.confirm('Update ' + form.dataset.update + '? Your changes to this egg will be replaced.')) return;
-                    form.elements.nest.value = document.getElementById('sp-egg-nest').value;
-                    send(form, true);
+                    var go = form.dataset.update
+                        ? window.smokepaneDialog({ title: 'Update ' + form.dataset.update + '?', message: 'Your changes to this egg will be replaced.', confirm: 'Update' })
+                        : Promise.resolve(true);
+                    go.then(function (ok) {
+                        if (!ok) return;
+                        form.elements.nest.value = document.getElementById('sp-egg-nest').value;
+                        send(form, true);
+                    });
                 });
             });
             document.querySelectorAll('[data-remove]').forEach(function (form) {
                 form.addEventListener('submit', function (event) {
                     event.preventDefault();
-                    if (window.confirm('Remove ' + form.dataset.remove + ' from the panel?')) send(form, false);
+                    window.smokepaneDialog({ title: 'Remove ' + form.dataset.remove + '?', message: 'It is deleted from the panel.', confirm: 'Remove', danger: true, type: form.dataset.remove })
+                        .then(function (ok) { if (ok) send(form, false); });
                 });
             });
         })();

@@ -1,3 +1,4 @@
+import ask from '@/components/smokepane/dialog';
 import Spinner from '@/components/elements/Spinner';
 import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -41,7 +42,6 @@ interface Props {
 }
 
 export default ({ sources, releases, install, installed, uninstall, kind }: Props) => {
-    const [confirm, setConfirm] = useState('');
     const [removing, setRemoving] = useState('');
     const [failed, setFailed] = useState('');
     const [source, setSource] = useState(Object.keys(sources)[0]);
@@ -54,15 +54,15 @@ export default ({ sources, releases, install, installed, uninstall, kind }: Prop
     const releaseList = useMemo(() => picked && picker(() => releases(picked, source)), [picked]);
     const Kind = kind === 'plugin' ? I.Puzzle : I.Package;
 
-    const remove = (key: string) => {
-        if (confirm !== key) return setConfirm(key);
-        setConfirm('');
-        setFailed('');
-        setRemoving(key);
-        uninstall(key)
-            .catch((e) => setFailed(explain(e)))
-            .then(() => setRemoving(''));
-    };
+    const remove = (key: string, title: string) =>
+        ask({ title: `Uninstall ${title}?`, confirm: 'Uninstall', danger: true, type: title }).then((ok) => {
+            if (!ok) return;
+            setFailed('');
+            setRemoving(key);
+            uninstall(key)
+                .catch((e) => setFailed(explain(e)))
+                .then(() => setRemoving(''));
+        });
 
     useEffect(() => {
         let live = true;
@@ -132,14 +132,9 @@ export default ({ sources, releases, install, installed, uninstall, kind }: Prop
                                     type={'button'}
                                     className={'btn btn-sm addon-btn text-red-300'}
                                     disabled={!!removing}
-                                    onClick={() => remove(`${source}:${p.id}`)}
-                                    onBlur={() => setConfirm('')}
+                                    onClick={() => remove(`${source}:${p.id}`, p.title)}
                                 >
-                                    {removing === `${source}:${p.id}`
-                                        ? 'Removing…'
-                                        : confirm === `${source}:${p.id}`
-                                        ? 'Confirm uninstall'
-                                        : 'Uninstall'}
+                                    {removing === `${source}:${p.id}` ? 'Removing…' : 'Uninstall'}
                                 </button>
                             ) : (
                                 <button type={'button'} className={'btn btn-sm addon-btn'} onClick={() => setPicked(p)}>

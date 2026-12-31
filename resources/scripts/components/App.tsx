@@ -44,6 +44,14 @@ appearance.rel = 'stylesheet';
 appearance.href = `/smokepane/appearance.css?v=${Date.now()}`;
 document.head.appendChild(appearance);
 
+const privacy = document.createElement('script');
+privacy.src = '/themes/pterodactyl/js/smokepane-privacy.js?v=2';
+document.head.appendChild(privacy);
+
+const popups = document.createElement('script');
+popups.src = '/themes/pterodactyl/js/smokepane-dialog.js?v=1';
+document.head.appendChild(popups);
+
 const App = () => {
     const { PterodactylUser, SiteConfiguration } = window as ExtendedWindow;
     if (PterodactylUser && !store.getState().user.data) {

@@ -1,3 +1,4 @@
+import ask from '@/components/smokepane/dialog';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ServerContext } from '@/state/server';
 import { usePermissions } from '@/plugins/usePermissions';
@@ -139,8 +140,9 @@ export default () => {
     }
 
     const choose = (name: string) => {
-        if (!name || (dirty && !window.confirm('Discard your unsaved changes?'))) return;
-        open(name);
+        if (!name) return;
+        if (!dirty) return void open(name);
+        ask({ title: 'Discard your unsaved changes?', confirm: 'Discard', danger: true }).then((ok) => ok && open(name));
     };
 
     const save = () => {

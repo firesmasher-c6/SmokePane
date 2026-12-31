@@ -7,7 +7,8 @@ import { ApplicationStore } from '@/state';
 import http from '@/api/http';
 import CommandPalette from '@/components/smokepane/CommandPalette';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
-import { LogOut, Menu, PanelClose, PanelOpen, Search, X } from '@/components/smokepane/Icons';
+import dialog from '@/components/smokepane/dialog';
+import { LogOut, Menu, PanelClose, PanelOpen, Search, X, EyeOff } from '@/components/smokepane/Icons';
 
 // The company name set in Admin → Settings.
 const useCompanyName = () => useStoreState((state: ApplicationStore) => state.settings.data?.name || 'Pterodactyl');
@@ -70,7 +71,8 @@ export default ({ nav, children }: { nav: (collapsed: boolean) => React.ReactNod
 
     useEffect(() => setOpen(false), [pathname]);
 
-    const logout = () => {
+    const logout = async () => {
+        if (!(await dialog({ title: 'Do you want to log out?', confirm: 'Log out', danger: true }))) return;
         setLeaving(true);
         http.post('/auth/logout').finally(() => {
             window.location.href = '/';
@@ -114,14 +116,28 @@ export default ({ nav, children }: { nav: (collapsed: boolean) => React.ReactNod
                     </button>
                 </div>
                 {nav(collapsed)}
+                {pathname === '/' && (
+                    <button type={'button'} className={'side-link w-full'} title={'Privacy Settings'} onClick={() => (window as any).smokepanePrivacy?.()}>
+                        <EyeOff size={17} />
+                        <span className={'side-text'}>Privacy Settings</span>
+                    </button>
+                )}
                 <div className={'side-foot mt-2 flex items-center gap-3 border-t border-white/[0.08] px-2 pt-3'}>
-                    <span aria-hidden className={'flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-bone text-xs font-bold text-night'}>
-                        {user.username.charAt(0).toUpperCase()}
-                    </span>
-                    <div className={'side-user min-w-0 flex-1'}>
-                        <p className={'truncate text-sm font-medium'}>{user.username}</p>
-                        <p className={'text-xs text-mute'}>{user.rootAdmin ? 'Administrator' : 'Member'}</p>
-                    </div>
+                    <Link to={'/account'} title={'Account'} className={'flex min-w-0 flex-1 items-center gap-3 text-bone no-underline'}>
+                        <span aria-hidden className={'relative flex h-[34px] w-[34px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-bone text-xs font-bold text-night'}>
+                            {user.username.charAt(0).toUpperCase()}
+                            <img
+                                src={'/api/client/smokepane/avatar'}
+                                alt={''}
+                                className={'absolute inset-0 h-full w-full'}
+                                onError={(e) => (e.currentTarget.style.display = 'none')}
+                            />
+                        </span>
+                        <span className={'side-user min-w-0 flex-1'}>
+                            <span className={'block truncate text-sm font-medium'}>{user.username}</span>
+                            <span className={'block text-xs text-mute'}>{user.rootAdmin ? 'Administrator' : 'Member'}</span>
+                        </span>
+                    </Link>
                     <button type={'button'} className={'btn btn-ghost !min-h-9 !px-2'} aria-label={'Sign out'} onClick={logout}>
                         <LogOut size={17} />
                     </button>

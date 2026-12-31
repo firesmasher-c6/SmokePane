@@ -49,7 +49,7 @@ class Appearance
     public static function config(): array
     {
         $file = public_path('smokepane/appearance.json');
-        $saved = is_readable($file) ? json_decode(file_get_contents($file), true) : null;
+        $saved = \Pterodactyl\Services\Smokepane\JsonFile::read($file);
 
         return array_merge(self::defaults(), is_array($saved) ? $saved : []);
     }
@@ -63,8 +63,8 @@ class Appearance
             $config[$key] = (int) $config[$key];
         }
         File::ensureDirectoryExists(public_path('smokepane'));
-        File::put(public_path('smokepane/appearance.json'), json_encode($config));
-        File::put(public_path('smokepane/appearance.css'), self::css($config));
+        JsonFile::write(public_path('smokepane/appearance.json'), json_encode($config));
+        JsonFile::write(public_path('smokepane/appearance.css'), self::css($config));
         File::chmod(public_path('smokepane/appearance.json'), 0644);
         File::chmod(public_path('smokepane/appearance.css'), 0644);
     }
@@ -72,6 +72,37 @@ class Appearance
     private static function rgb(string $hex): string
     {
         return implode(' ', array_map('hexdec', str_split(ltrim($hex, '#'), 2)));
+    }
+
+    /** The saved look mapped onto the admin panel's own styles. Empty until something is saved. */
+    public static function adminCss(): string
+    {
+        if (!is_readable(public_path('smokepane/appearance.json'))) {
+            return '';
+        }
+        $c = self::config();
+        $r = $c['radius'] / 100;
+        $tint = self::rgb($c['panel']);
+        $a = $c['tint'] / 100;
+        [$red, $green, $blue] = array_map('intval', explode(' ', self::rgb($c['primary'])));
+        $on = ($red * 299 + $green * 587 + $blue * 114) / 1000 > 140 ? '#09090b' : '#ffffff';
+        $css = ":root:root { --bg: {$c['bg']}; --panel: {$c['surface']}; --bone: {$c['text']}; --mute: {$c['mute']}; "
+            . '--r-ctl: ' . 10 * $r . 'px; --r-row: ' . 14 * $r . 'px; --r-panel: ' . 24 * $r . 'px; '
+            . "--fill: linear-gradient(180deg, rgb($tint / $a), rgb($tint / " . round($a * 0.45, 3) . ")); }\n"
+            . "body .sp-side, body .sp-top { background: {$c['sidebar']}; }\n"
+            . "body .wrapper .content-wrapper { background: radial-gradient(60vmax 38vmax at 50% -8%, rgb(255 255 255 / " . $c['glow'] / 100 . "), transparent 70%), {$c['bg']} !important; }\n"
+            . "body .btn-primary, body .btn-success { background: {$c['primary']} !important; border-color: {$c['primary']} !important; color: $on !important; }\n"
+            . "body :focus-visible { outline-color: {$c['accent']} !important; }\n";
+        if ($font = self::FONTS[$c['font']][1] ?? null) {
+            $css .= "body, body .wrapper, body h1, body h2, body h3, body h4, body .box-title, body .sp-brand { font-family: $font !important; }\n";
+        }
+        if ($c['image'] !== '') {
+            $veil = 'rgb(' . self::rgb($c['bg']) . ' / 0.72)';
+            $css .= "body .wrapper .content-wrapper { background: linear-gradient($veil, $veil), url(\"{$c['image']}\") center / cover fixed !important; }\n"
+                . "body .skin-blue .wrapper, body .wrapper { background: transparent !important; }\n";
+        }
+
+        return $css;
     }
 
     private static function css(array $c): string
@@ -85,6 +116,7 @@ class Appearance
         $vars[] = '--sp-radius: ' . ($c['radius'] / 100);
         $vars[] = "--blur: blur({$c['blur']}px) saturate(115%)";
         $tint = self::rgb($c['panel']);
+        $vars[] = "--sp-hi: $tint";
         $a = $c['tint'] / 100;
         $vars[] = "--glass-fill: linear-gradient(180deg, rgb($tint / $a), rgb($tint / " . round($a * 0.45, 3) . '))';
         $vars[] = "--glass-fill-strong: linear-gradient(180deg, rgb($tint / " . round($a * 1.4, 3) . "), rgb($tint / " . round($a * 0.7, 3) . '))';

@@ -62,6 +62,8 @@ class SmokepaneInjectCommand extends Command
             "    Route::post('/{split}', [$client, 'update']);",
             "    Route::delete('/{split}', [$client, 'delete']);",
             '});',
+            "Route::get('/smokepane/avatar', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\SmokepaneAvatarController::class, 'show']);",
+            "Route::get('/smokepane/split-map', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\SmokepaneSplitMapController::class, 'index']);",
             "Route::get('/smokepane/announcements', [$clientNews, 'index']);",
             "Route::post('/smokepane/announcements/{id}/dismiss', [$clientNews, 'dismiss']);",
             "Route::prefix('/account/sso')->group(function () {",
@@ -69,6 +71,11 @@ class SmokepaneInjectCommand extends Command
             "    Route::post('/{provider}', [$account, 'store'])->middleware('throttle:6,1');",
             "    Route::delete('/{provider}', [$account, 'delete'])->middleware('throttle:6,1');",
             '});',
+            "foreach (app('router')->getRoutes()->getRoutes() as \$route) {",
+            "    if (str_starts_with(\$route->uri(), 'api/client/') && str_ends_with(\$route->uri(), '/files/pull')) {",
+            '        $route->middleware(\\Pterodactyl\\Http\\Middleware\\SmokepaneSafePull::class);',
+            '    }',
+            '}',
         ]);
 
         $startup = '\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\SmokepaneStartupController::class';

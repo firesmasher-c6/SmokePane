@@ -24,7 +24,7 @@ class Subdomains
 
     public static function config(): array
     {
-        $saved = is_readable(self::file()) ? json_decode(file_get_contents(self::file()), true) : null;
+        $saved = \Pterodactyl\Services\Smokepane\JsonFile::read(self::file());
 
         return array_merge(['enabled' => false, 'token' => '', 'limit' => 1, 'domains' => []], is_array($saved) ? $saved : []);
     }
@@ -50,7 +50,7 @@ class Subdomains
             }
             $domains[$domain] = $zone;
         }
-        File::put(self::file(), json_encode([
+        \Pterodactyl\Services\Smokepane\JsonFile::write(self::file(), json_encode([
             'enabled' => !empty($input['enabled']),
             'token' => $token,
             'limit' => max(0, min(100, (int) ($input['limit'] ?? 1))),

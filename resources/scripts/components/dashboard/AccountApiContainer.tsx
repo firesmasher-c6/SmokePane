@@ -1,3 +1,4 @@
+import ask from '@/components/smokepane/dialog';
 import Spinner from '@/components/elements/Spinner';
 import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useEffect, useState } from 'react';
@@ -12,12 +13,9 @@ import { format } from 'date-fns';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import tw from 'twin.macro';
 import GreyRowBox from '@/components/elements/GreyRowBox';
-import { Dialog } from '@/components/elements/dialog';
 import { useFlashKey } from '@/plugins/useFlash';
-import Code from '@/components/elements/Code';
 
 export default () => {
-    const [deleteIdentifier, setDeleteIdentifier] = useState('');
     const [keys, setKeys] = useState<ApiKey[]>([]);
     const [loading, setLoading] = useState(true);
     const { clearAndAddHttpError } = useFlashKey('account');
@@ -38,7 +36,6 @@ export default () => {
             .catch((error) => clearAndAddHttpError(error))
             .then(() => {
                 setLoading(false);
-                setDeleteIdentifier('');
             });
     };
 
@@ -52,16 +49,7 @@ export default () => {
                 </ContentBox>
                 <ContentBox title={'API Keys'} >
                     
-                    <Dialog.Confirm
-                        title={'Delete API Key'}
-                        confirm={'Delete Key'}
-                        open={!!deleteIdentifier}
-                        onClose={() => setDeleteIdentifier('')}
-                        onConfirmed={() => doDeletion(deleteIdentifier)}
-                    >
-                        All requests using the <Code>{deleteIdentifier}</Code> key will be invalidated.
-                    </Dialog.Confirm>
-                    {keys.length === 0 ? (
+                                        {keys.length === 0 ? (
                         loading ? (
 <Spinner centered />
 ) : (
@@ -84,7 +72,15 @@ export default () => {
                                 <p css={tw`text-sm ml-4 hidden md:block`}>
                                     <code css={tw`font-mono py-1 px-2 bg-neutral-900 rounded`}>{key.identifier}</code>
                                 </p>
-                                <button css={tw`ml-4 p-2 text-sm`} onClick={() => setDeleteIdentifier(key.identifier)}>
+                                <button css={tw`ml-4 p-2 text-sm`} onClick={() =>
+                                        ask({
+                                            title: 'Delete API key?',
+                                            message: `All requests using ${key.identifier} will be invalidated.`,
+                                            confirm: 'Delete key',
+                                            danger: true,
+                                            type: key.description || key.identifier,
+                                        }).then((ok) => ok && doDeletion(key.identifier))
+                                    }>
                                     <FontAwesomeIcon
                                         icon={faTrashAlt}
                                         css={tw`text-neutral-400 hover:text-red-400 transition-colors duration-150`}

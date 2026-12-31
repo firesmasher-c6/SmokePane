@@ -1,80 +1,69 @@
-import EmptyState from '@/components/smokepane/EmptyState';
 import React, { useEffect, useState } from 'react';
-import getServerSchedules from '@/api/server/schedules/getServerSchedules';
+import { Link, useRouteMatch } from 'react-router-dom';
+import http, { httpErrorToHuman } from '@/api/http';
 import { ServerContext } from '@/state/server';
 import Spinner from '@/components/elements/Spinner';
-import { useHistory, useRouteMatch } from 'react-router-dom';
-import FlashMessageRender from '@/components/FlashMessageRender';
-import ScheduleRow from '@/components/server/schedules/ScheduleRow';
-import { httpErrorToHuman } from '@/api/http';
-import EditScheduleModal from '@/components/server/schedules/EditScheduleModal';
 import Can from '@/components/elements/Can';
-import useFlash from '@/plugins/useFlash';
-import tw from 'twin.macro';
-import GreyRowBox from '@/components/elements/GreyRowBox';
-import { Button } from '@/components/elements/button/index';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
+import EmptyState from '@/components/smokepane/EmptyState';
+import { cronText, Schedule, ScheduleForm, state, when } from './shared';
 
 export default () => {
     const match = useRouteMatch();
-    const history = useHistory();
+    const uuid = ServerContext.useStoreState((s) => s.server.data!.uuid);
+    const url = `/api/client/servers/${uuid}/schedules`;
+    const [schedules, setSchedules] = useState<Schedule[]>();
+    const [error, setError] = useState('');
+    const [creating, setCreating] = useState(false);
 
-    const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
-    const { clearFlashes, addError } = useFlash();
-    const [loading, setLoading] = useState(true);
-    const [visible, setVisible] = useState(false);
-
-    const schedules = ServerContext.useStoreState((state) => state.schedules.data);
-    const setSchedules = ServerContext.useStoreActions((actions) => actions.schedules.setSchedules);
+    const load = () =>
+        http
+            .get(url, { params: { include: 'tasks' } })
+            .then(({ data }) => setSchedules(data.data.map((d: any) => d.attributes)))
+            .catch((e) => setError(httpErrorToHuman(e)));
 
     useEffect(() => {
-        clearFlashes('schedules');
-        getServerSchedules(uuid)
-            .then((schedules) => setSchedules(schedules))
-            .catch((error) => {
-                addError({ message: httpErrorToHuman(error), key: 'schedules' });
-                console.error(error);
-            })
-            .then(() => setLoading(false));
-    }, []);
+        load();
+    }, [url]);
 
     return (
         <ServerContentBlock title={'Schedules'}>
-            <FlashMessageRender byKey={'schedules'} css={tw`mb-4`} />
-            {!schedules.length && loading ? (
-                <Spinner size={'large'} centered />
-            ) : (
-                <>
-                    {schedules.length === 0 ? (
-                        <EmptyState icon={'Calendar'}>
-                            There are no schedules configured for this server.
-                        </EmptyState>
-                    ) : (
-                        schedules.map((schedule) => (
-                            <GreyRowBox
-                                as={'a'}
-                                key={schedule.id}
-                                href={`${match.url}/${schedule.id}`}
-                                css={tw`cursor-pointer mb-2 flex-wrap`}
-                                onClick={(e: any) => {
-                                    e.preventDefault();
-                                    history.push(`${match.url}/${schedule.id}`);
-                                }}
-                            >
-                                <ScheduleRow schedule={schedule} />
-                            </GreyRowBox>
-                        ))
-                    )}
-                    <Can action={'schedule.create'}>
-                        <div css={tw`mt-8 flex justify-end`}>
-                            <EditScheduleModal visible={visible} onModalDismissed={() => setVisible(false)} />
-                            <Button type={'button'} onClick={() => setVisible(true)}>
-                                Create schedule
-                            </Button>
-                        </div>
-                    </Can>
-                </>
+            <header className={'mb-4 flex flex-wrap items-center justify-between gap-3'}>
+                <h1>Schedules</h1>
+                <Can action={'schedule.create'}>
+                    <button type={'button'} className={'btn btn-primary'} onClick={() => setCreating(true)}>
+                        Create schedule
+                    </button>
+                </Can>
+            </header>
+            {error && (
+                <p role={'alert'} className={'mb-4 text-sm text-red-300'}>
+                    {error}
+                </p>
             )}
+            {!schedules ? (
+                !error && <Spinner centered />
+            ) : !schedules.length ? (
+                <EmptyState icon={'Calendar'}>There are no schedules configured for this server.</EmptyState>
+            ) : (
+                <section className={'panel'}>
+                    <ul className={'version-list'}>
+                        {schedules.map((s) => (
+                            <li key={s.id}>
+                                <Link to={`${match.url}/${s.id}`} className={'version-row flex-wrap no-underline'}>
+                                    <div className={'min-w-0 flex-1'}>
+                                        <p className={'break-words font-medium'}>{s.name}</p>
+                                        <p className={'mt-1 text-sm text-mute'}>Last run: {when(s.last_run_at)}</p>
+                                    </div>
+                                    <code className={'text-sm'}>{cronText(s.cron)}</code>
+                                    <span className={'sp-badge'}>{state(s)}</span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            {creating && <ScheduleForm url={url} onClose={() => setCreating(false)} onSaved={load} />}
         </ServerContentBlock>
     );
 };

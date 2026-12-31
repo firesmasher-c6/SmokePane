@@ -27,7 +27,7 @@ class SplitService
         $config = SmokepaneController::config();
 
         return array_merge(
-            ['default' => 0, 'memory' => 512, 'cpu' => 25, 'disk' => 1024, 'databases' => 0, 'allocations' => 0, 'backups' => 0, 'eggs' => []],
+            ['default' => 0, 'memory' => 512, 'cpu' => 25, 'disk' => 1024, 'databases' => 0, 'allocations' => 0, 'backups' => 0],
             (array) ($config['split'] ?? []),
             ['enabled' => (bool) ($config['splitter'] ?? false)]
         );
@@ -52,7 +52,9 @@ class SplitService
 
     public static function eggs(Server $parent)
     {
-        return Egg::query()->whereIn('id', array_merge([$parent->egg_id], self::settings()['eggs']))->orderBy('name')->get();
+        // Every egg in the main server's nest, with its own type first so the form starts on it.
+        return Egg::query()->where('nest_id', $parent->nest_id)->orderBy('name')->get()
+            ->sortByDesc(fn (Egg $egg) => $egg->id === $parent->egg_id)->values();
     }
 
     /** What the server already uses of a countable resource; a limit can never drop below it. */

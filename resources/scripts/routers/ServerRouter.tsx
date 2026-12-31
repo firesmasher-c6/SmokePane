@@ -1,5 +1,5 @@
 import TransferListener from '@/components/server/TransferListener';
-import React, { useEffect, useState } from 'react';
+import React, { lazy, useEffect, useState } from 'react';
 import { NavLink, Route, Switch, useRouteMatch } from 'react-router-dom';
 import Shell from '@/components/smokepane/Shell';
 import * as I from '@/components/smokepane/Icons';
@@ -17,18 +17,19 @@ import { useLocation } from 'react-router';
 import ConflictStateRenderer from '@/components/server/ConflictStateRenderer';
 import PermissionRoute from '@/components/elements/PermissionRoute';
 import routes from '@/routers/routes';
-import BedrockContainer from '@/components/server/addons/BedrockContainer';
-import BandwidthContainer from '@/components/server/addons/BandwidthContainer';
-import ConfigsContainer from '@/components/server/addons/ConfigsContainer';
-import PluginsContainer from '@/components/server/addons/PluginsContainer';
-import ModpacksContainer from '@/components/server/addons/ModpacksContainer';
-import SplitterContainer from '@/components/server/addons/SplitterContainer';
-import ImporterContainer from '@/components/server/addons/ImporterContainer';
-import SubdomainsContainer from '@/components/server/addons/SubdomainsContainer';
-import PlayersContainer from '@/components/server/addons/PlayersContainer';
-import EnvironmentContainer from '@/components/server/addons/EnvironmentContainer';
 import useConfig from '@/components/smokepane/config';
-import VersionsContainer from '@/components/server/addons/VersionsContainer';
+
+const BedrockContainer = lazy(() => import('@/components/server/addons/BedrockContainer'));
+const BandwidthContainer = lazy(() => import('@/components/server/addons/BandwidthContainer'));
+const ConfigsContainer = lazy(() => import('@/components/server/addons/ConfigsContainer'));
+const PluginsContainer = lazy(() => import('@/components/server/addons/PluginsContainer'));
+const ModpacksContainer = lazy(() => import('@/components/server/addons/ModpacksContainer'));
+const SplitterContainer = lazy(() => import('@/components/server/addons/SplitterContainer'));
+const ImporterContainer = lazy(() => import('@/components/server/addons/ImporterContainer'));
+const SubdomainsContainer = lazy(() => import('@/components/server/addons/SubdomainsContainer'));
+const PlayersContainer = lazy(() => import('@/components/server/addons/PlayersContainer'));
+const EnvironmentContainer = lazy(() => import('@/components/server/addons/EnvironmentContainer'));
+const VersionsContainer = lazy(() => import('@/components/server/addons/VersionsContainer'));
 
 const addons = [
     { path: '/addons', name: 'Addons', permission: 'file.create', component: BedrockContainer },

@@ -45,13 +45,13 @@ const CreateBackupModal = ({ onClose }: { onClose: () => void }) => {
             <button
                 type={'button'}
                 aria-label={'Close'}
-                className={'btn btn-ghost btn-sm absolute right-3 top-3 z-10 !px-3 text-lg'}
+                className={'sp-x sp-x-corner'}
                 disabled={busy}
                 onClick={onClose}
             >
                 ×
             </button>
-            <h2 className={'pr-12'}>Create backup</h2>
+            <h2>Create backup</h2>
             <form onSubmit={submit} className={'grid gap-3'}>
                 <label className={'block'}>
                     <span className={'text-sm'}>Name (optional)</span>

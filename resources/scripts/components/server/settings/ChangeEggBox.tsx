@@ -1,3 +1,4 @@
+import ask from '@/components/smokepane/dialog';
 import React, { useEffect, useState } from 'react';
 import http from '@/api/http';
 import { ServerContext } from '@/state/server';
@@ -18,7 +19,6 @@ export default () => {
     const [data, setData] = useState<State>();
     const [picked, setPicked] = useState(0);
     const [reinstall, setReinstall] = useState(true);
-    const [confirm, setConfirm] = useState(false);
     const [busy, setBusy] = useState(false);
     const url = `/api/client/servers/${uuid}/egg`;
 
@@ -34,7 +34,15 @@ export default () => {
     if (!data?.enabled || data.eggs.length < 2) return null;
 
     const submit = () => {
-        if (!confirm) return setConfirm(true);
+        ask({
+            title: 'Change the server egg?',
+            message: reinstall ? 'The server will be reinstalled.' : 'It applies on the next start.',
+            confirm: 'Change egg',
+            danger: reinstall,
+        }).then((ok) => ok && apply());
+    };
+
+    const apply = () => {
         setBusy(true);
         clearFlashes('settings');
         http.put(url, { egg: picked, reinstall })
@@ -46,7 +54,6 @@ export default () => {
             .catch((error) => clearAndAddHttpError({ key: 'settings', error }))
             .then(() => {
                 setBusy(false);
-                setConfirm(false);
             });
     };
 
@@ -58,7 +65,6 @@ export default () => {
                 disabled={busy}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
                     setPicked(Number(e.target.value));
-                    setConfirm(false);
                 }}
             >
                 {data.eggs.map((egg) => (
@@ -78,7 +84,7 @@ export default () => {
             </p>
             <div className={'mt-4 flex justify-end'}>
                 <button type={'button'} className={'btn btn-sm'} disabled={busy || picked === data.current} aria-busy={busy} onClick={submit}>
-                    {busy ? 'Changing…' : confirm ? 'Confirm change' : 'Change egg'}
+                    {busy ? 'Changing…' : 'Change egg'}
                 </button>
             </div>
         </TitledGreyBox>

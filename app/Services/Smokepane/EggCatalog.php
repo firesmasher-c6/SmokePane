@@ -21,7 +21,7 @@ class EggCatalog
 
     public static function cached(): ?array
     {
-        $data = is_readable(self::file()) ? json_decode(file_get_contents(self::file()), true) : null;
+        $data = \Pterodactyl\Services\Smokepane\JsonFile::read(self::file());
 
         return is_array($data) ? $data : null;
     }
@@ -67,7 +67,7 @@ class EggCatalog
         }
         uasort($eggs, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
         $data = ['time' => time(), 'eggs' => $eggs];
-        File::put(self::file(), json_encode($data));
+        \Pterodactyl\Services\Smokepane\JsonFile::write(self::file(), json_encode($data));
 
         return $data;
     }

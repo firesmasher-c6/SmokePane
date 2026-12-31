@@ -15,7 +15,7 @@ class Turnstile
 
     public static function config(): array
     {
-        $saved = is_readable(self::file()) ? json_decode(file_get_contents(self::file()), true) : null;
+        $saved = \Pterodactyl\Services\Smokepane\JsonFile::read(self::file());
 
         return array_merge(['enabled' => false, 'site' => '', 'secret' => ''], is_array($saved) ? $saved : []);
     }
@@ -31,7 +31,7 @@ class Turnstile
     public static function save(array $input): string
     {
         $secret = trim((string) ($input['secret'] ?? ''));
-        File::put(self::file(), json_encode([
+        \Pterodactyl\Services\Smokepane\JsonFile::write(self::file(), json_encode([
             'enabled' => !empty($input['enabled']),
             'site' => trim((string) ($input['site'] ?? '')),
             'secret' => $secret !== '' ? Crypt::encryptString($secret) : self::config()['secret'],
