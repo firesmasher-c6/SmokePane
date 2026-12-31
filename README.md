@@ -1,4 +1,4 @@
-# Smokepane 1.4.0
+# Smokepane 1.5.0
 
 A dark theme for Pterodactyl Panel **1.15.2**, built for Minecraft servers.
 
@@ -27,6 +27,8 @@ Each page with the default look and with custom appearance settings.
 
 **Look and navigation**
 - Redesigned client area, login and admin panel
+- Database export and import as `.sql` files
+- Optional phpMyAdmin sign-in for server databases
 - Command palette (Ctrl K) to jump to pages, server consoles and files
 - Collapsible sidebar (Ctrl B)
 - Custom panel logo
@@ -84,6 +86,16 @@ The installer overwrites some panel files, including any you have customised. Or
 
 To reapply or update the theme, run the same commands again. After installing, restart Wings on every node so the recycle bin takes effect.
 
+## Database import and export
+On a server, open **Databases** and use **Export** to download a database as a `.sql` file, or **Import** to run one against it. Exporting needs the database read and view password permissions; importing needs update and view password. Both use the database's own MySQL user.
+
+Imports can be up to 100 MB, run one statement at a time and are not undone if one fails, so export first. `USE` and `CREATE` or `DROP DATABASE` lines are skipped. For large files, raise PHP `upload_max_filesize` and `post_max_size`, the web server body limit and timeouts.
+
+## phpMyAdmin
+Off by default. Super admins turn it on in **Admin > Add-ons > phpMyAdmin**, enter its address and press **Save changes**. This adds a sign-in button to each server database. Users need the database read and view password permissions.
+
+phpMyAdmin is installed separately: press **Setup guide** in that card, or follow [phpmyadmin/README.md](phpmyadmin/README.md).
+
 ## Dashboard
 The dashboard lists every server you own or that is shared with you. Pinned servers come first, then your own, then shared ones, which carry a **Shared** tag. Each card shows the node name and CPU, RAM and disk usage against the server's limits.
 
@@ -102,7 +114,7 @@ Network figures come from Wings. A replacement node that does not measure traffi
 The two-factor page takes the 6-digit code or a 10-character recovery code in separate boxes, supports paste and autofill, and submits when the last character is entered.
 
 ## Updates
-**Admin > Overview** shows the installed Smokepane version and tells you when [a newer release](https://github.com/firesmasher-c6/SmokePane/releases) is on GitHub. The panel server asks `api.github.com` and remembers the answer for 6 hours. Release tags are the theme version, such as `1.4.0`. Nothing is updated automatically.
+**Admin > Overview** shows the installed Smokepane version and tells you when [a newer release](https://github.com/firesmasher-c6/SmokePane/releases) is on GitHub. The panel server asks `api.github.com` and remembers the answer for 6 hours. Release tags are the theme version, such as `1.5.0`. Nothing is updated automatically.
 
 ## Menus and footer
 
@@ -114,7 +126,7 @@ Open **Admin > Panel Appearance**. Pick a preset or set the background, menu, si
 The settings are saved in `public/smokepane/appearance.json` and `appearance.css`, which anyone can read. Changes need no frontend rebuild.
 
 ## Recycle bin
-On by default (**Admin > Add-ons > Installers**). Files deleted in the file manager move to `.smokepane-bin`, which is hidden from the file manager and SFTP, and are removed after 3 days. They still use disk space.
+On by default (**Admin > Add-ons > Features**). Files deleted in the file manager move to `.smokepane-bin`, which is hidden from the file manager and SFTP, and are removed after 3 days. They still use disk space.
 
 Open **Files > Trash bin** to search, restore or permanently delete items. Restoring puts an item back where it was, and fails if something with that name is already there. Restoring needs the file create permission, and permanent deletion needs file delete. Folders are restored or deleted whole; their contents cannot be browsed.
 
@@ -128,7 +140,7 @@ While a wipe runs, the server cannot be started or changed from the client area 
 Each step takes about a minute. The version file address is saved when you pick it, so edit the schedule to move to a newer build.
 
 ## Add-ons
-Open **Admin > Add-ons** to set the logo, turn the plugin, modpack and version installers on or off, hide built-in server types and set up sign-in.
+Open **Admin > Add-ons** to set the logo, turn features on or off, hide built-in server types, choose which servers get each feature and set up sign-in. Each has its own tab.
 
 **Version changer.** Built-in types: Paper, Folia, Velocity, Purpur, Vanilla, Snapshot, Fabric, Leaf, DivineMC, Canvas, Leaves, Pufferfish, ASPaper, Mohist, Arclight, Sponge, BungeeCord and Waterfall. Add your own under **Your versions**, one `version URL` per line. The server must be stopped. The old server jar is kept as `<name>.bak`, so replacing one needs file update permission, plus delete permission when a `.bak` already exists.
 
@@ -136,11 +148,11 @@ Do not put private download links or tokens there: these settings are saved in `
 
 **Modpacks.** Stop the server before installing one. Downloads are checked against their SHA-512. Files fetched by the node are read back through your browser to check them, which needs file download permission, and are deleted if that fails. Browsers cannot run these checks on a panel served over plain HTTP.
 
-**Startup command.** Switch editing on, then optionally limit it to certain nests or eggs. With nothing ticked, every egg is allowed. Users need permission to update startup settings. An edited command runs inside the server's container, so only enable this for users you trust with that.
+**Startup command.** Switch editing on under **Features**, then optionally limit it to certain nests or eggs under **Server access > Startup editing**. With nothing ticked, every egg is allowed. Users need permission to update startup settings. An edited command runs inside the server's container, so only enable this for users you trust with that.
 
-**Egg changer.** Found in a server's **Settings**. Users need both the reinstall and startup update permissions. The startup command and Docker image reset to the new egg's defaults. Variable values carry over by name; a variable the new egg locks takes that egg's default, so set any other value again under **Admin > Servers > Startup**. Reinstalling can overwrite or delete files.
+**Egg changer.** Found in a server's **Settings**. The list shows each egg’s logo. Users need both the reinstall and startup update permissions. The startup command and Docker image reset to the new egg's defaults. Variable values carry over by name; a variable the new egg locks takes that egg's default, so set any other value again under **Admin > Servers > Startup**. Reinstalling can overwrite or delete files.
 
-**Installer targets.** Under **Which servers get each installer**, tick whole nests or single eggs for the plugin, modpack, version and Bedrock addon installers. Until saved, the Java installers use the Minecraft nest and the Bedrock installer appears nowhere.
+**Installer targets.** Under **Server access**, pick the plugin, modpack, version or Bedrock addon installer, then tick whole nests or single eggs. The search box finds a nest or egg by name. Until saved, the Java installers use the Minecraft nest and the Bedrock installer appears nowhere.
 
 ## Bedrock addons
 On a Bedrock server, open **Addons** and upload a `.mcaddon`, `.mcpack` or `.zip` file. Every pack inside is turned on for the current world.
@@ -158,7 +170,7 @@ Open **Admin > Announcements**. Each banner has a title, message, style, optiona
 Open **Admin > Admin Roles**. An administrator with no role is a super admin with full access. Settings, Application API, Add-ons, Panel Appearance, SSO Rules and Admin Roles are always super admin only. To add a limited administrator, mark the user as an administrator, then assign a role. A role without server access cannot change another user's email or password. Node tokens, mounts and eggs give control over your machines, so grant them only to people you trust.
 
 ## Server Importer
-Switch it on under **Admin > Add-ons > Installers**. Stop the server, then open **Importer**. SFTP copies up to 5,000 files of 32 MB each through the panel, on ports 22, 222, 2022, 2222 or 8022; use an archive link for bigger servers. Passwords are not stored.
+Switch it on under **Admin > Add-ons > Features**. Stop the server, then open **Importer**. SFTP copies up to 5,000 files of 32 MB each through the panel, on ports 22, 222, 2022, 2222 or 8022; use an archive link for bigger servers. Passwords are not stored.
 
 ## Subdomains
 Under **Admin > Add-ons > Subdomains**, enter a Cloudflare API token (Zone Read and DNS Edit), your domains and the limit per server. Each name gets an address record and a Minecraft SRV record. Records follow a changed primary port, and failed removals are retried, both hourly. Uninstalling does not remove DNS records, so delete them first.

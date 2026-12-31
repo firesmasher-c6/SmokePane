@@ -314,3 +314,8 @@ body .wrapper .content-wrapper>.main-footer{display:flex;flex-wrap:wrap;align-it
 
 .foot-btn{display:inline-flex;align-items:center;min-height:32px;padding:0 14px;border-radius:10px;font-weight:600;text-decoration:none!important}
 .foot-btn:hover{filter:brightness(1.12)}
+/* Frosted glass, matching the client area. */
+.wrapper .content :is(.box,.small-box,.info-box,.nav-tabs-custom,.callout){background:var(--fill),color-mix(in srgb,var(--panel) 62%,transparent)!important;-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%)}
+/* Blur starts a new stacking layer, so the card in use must sit above its neighbours. */
+.wrapper .content .box:focus-within{position:relative;z-index:2}
+@media (prefers-reduced-transparency:reduce){.wrapper .content :is(.box,.small-box,.info-box,.nav-tabs-custom,.callout){background:var(--panel)!important}}

@@ -179,7 +179,7 @@ const Power = () => {
 
     return (
         <Can action={['control.start', 'control.stop', 'control.restart']} matchAny>
-            <div className={'flex flex-wrap items-center gap-2'}>
+            <div className={'flex flex-1 flex-wrap content-center items-center justify-center gap-2 py-2'}>
                 <Dialog.Confirm open={confirm} hideCloseIcon onClose={() => setConfirm(false)} title={'Forcibly Stop Process'} confirm={'Continue'} onConfirmed={() => send('kill')}>
                     Forcibly stopping a server can lead to data corruption.
                 </Dialog.Confirm>

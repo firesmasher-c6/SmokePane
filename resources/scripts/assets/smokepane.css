@@ -2647,3 +2647,50 @@ dialog:has(.sp-x-corner) h2 { min-height: 2.25rem; padding-right: 2.75rem; }
   :focus-visible, .ctx button:focus-visible, .select-btn:focus-visible, .select-inline:focus-visible,
   :is(#app, #modal-portal, #headlessui-portal-root) :is(input, textarea, select):focus { outline: 2px solid Highlight !important; }
 }
+
+/* Database row: details and SQL actions share one card. */
+.sp-db {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border: 1px solid rgb(var(--sp-hi, 255 255 255) / 0.1);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(var(--sp-hi, 255 255 255) / 0.045), rgb(var(--sp-hi, 255 255 255) / 0.02)), rgb(9 9 11 / 0.72);
+}
+/* Never narrower than its contents: the actions wrap below instead of covering them. */
+.sp-db-main { flex: 1 0 auto; max-width: 100%; }
+.app-main .sp-db-main > div:last-child {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.sp-db-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-left: auto;
+  padding: 0.75rem 1rem 0.75rem 0;
+}
+
+/* One frosted surface for every card: tinted enough to read over any background. */
+.glass, .panel, .table-wrap, .stats, .fieldset, .empty-card, .sp-db, .account-card, .activity-list, .bk-row, .bk-stats,
+.split-row, .tr-row, .screen-card, .fm, .app-main .bg-gray-700, .app-main .bg-neutral-700 {
+  background: var(--glass-fill), rgb(var(--sp-surface, 17 17 19) / 0.62);
+}
+/* The file manager is left out: blur would trap its fixed-position menus. */
+.glass, .panel, .table-wrap, .stats, .fieldset, .empty-card, .sp-db, .account-card, .activity-list, .bk-row, .bk-stats,
+.split-row, .tr-row, .screen-card, .app-main .bg-gray-700, .app-main .bg-neutral-700 {
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .panel, .table-wrap, .stats, .fieldset, .empty-card, .sp-db, .account-card, .activity-list, .bk-row, .bk-stats,
+  .split-row, .tr-row, .screen-card, .fm, .app-main .bg-gray-700, .app-main .bg-neutral-700 { background: var(--glass-solid); }
+}
+
+/* A card with an open dropdown must not clip it or let the next card cover it. */
+.app-main :is(.bg-neutral-700, .bg-gray-700):has(.di-list) { position: relative; z-index: 30; overflow: visible; }

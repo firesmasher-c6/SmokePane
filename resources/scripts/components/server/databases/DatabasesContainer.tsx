@@ -1,10 +1,12 @@
 import EmptyState from '@/components/smokepane/EmptyState';
+import http from '@/api/http';
 import React, { useEffect, useState } from 'react';
 import getServerDatabases from '@/api/server/databases/getServerDatabases';
 import { ServerContext } from '@/state/server';
 import { httpErrorToHuman } from '@/api/http';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import DatabaseRow from '@/components/server/databases/DatabaseRow';
+import DatabaseSqlActions from '@/components/server/databases/DatabaseSqlActions';
 import Spinner from '@/components/elements/Spinner';
 import CreateDatabaseButton from '@/components/server/databases/CreateDatabaseButton';
 import Can from '@/components/elements/Can';
@@ -23,6 +25,15 @@ export default () => {
 
     const databases = useDeepMemoize(ServerContext.useStoreState((state) => state.databases.data));
     const setDatabases = ServerContext.useStoreActions((state) => state.databases.setDatabases);
+
+    const [phpMyAdmin, setPhpMyAdmin] = useState(false);
+
+    useEffect(() => {
+        // A failure only hides the button.
+        http.get(`/api/client/servers/${uuid}/phpmyadmin`)
+            .then(({ data }) => setPhpMyAdmin(data.enabled))
+            .catch((error) => console.error(error));
+    }, []);
 
     useEffect(() => {
         setLoading(!databases.length);
@@ -47,11 +58,15 @@ export default () => {
                     <>
                         {databases.length > 0 ? (
                             databases.map((database, index) => (
-                                <DatabaseRow
+                                <div
                                     key={database.id}
-                                    database={database}
-                                    className={index > 0 ? 'mt-1' : undefined}
-                                />
+                                    className={`sp-db ${index > 0 ? 'mt-2' : ''}`}
+                                >
+                                    <div className={'sp-db-main'}>
+                                        <DatabaseRow database={database} />
+                                    </div>
+                                    <DatabaseSqlActions database={database} phpMyAdmin={phpMyAdmin} />
+                                </div>
                             ))
                         ) : (
                             <EmptyState icon={'Database'}>

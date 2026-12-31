@@ -34,7 +34,7 @@
             <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
             <![endif]-->
             <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap">
-            <link rel="stylesheet" href="/themes/pterodactyl/css/smokepane-admin.css?v=18">
+            <link rel="stylesheet" href="/themes/pterodactyl/css/smokepane-admin.css?v=19">
             <style>{!! \Pterodactyl\Services\Smokepane\Appearance::adminCss() !!}</style>
         @show
     </head>

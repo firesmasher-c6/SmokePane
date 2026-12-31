@@ -28,7 +28,7 @@ class SmokepaneStartupController extends ClientApiController
         abort_unless($request->user()->can(Permission::ACTION_STARTUP_UPDATE, $server), 403);
         $data = $request->validate(['command' => ['required', 'string', 'max:2048', 'regex:/^[^\r\n]+$/']]);
 
-        // Both Wings and Orbital read this again on the next start.
+        // Wings reads this again on the next start.
         $server->forceFill(['startup' => $data['command']])->save();
 
         return $this->index($request, $server);

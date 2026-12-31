@@ -5,6 +5,7 @@ namespace Pterodactyl\Http\Controllers\Api\Client\Servers;
 use Pterodactyl\Models\Egg;
 use Illuminate\Http\Request;
 use Pterodactyl\Models\Server;
+use Pterodactyl\Services\Smokepane\EggImages;
 use Pterodactyl\Models\Permission;
 use Illuminate\Support\Facades\DB;
 use Pterodactyl\Models\ServerVariable;
@@ -24,9 +25,45 @@ class SmokepaneEggChangeController extends ClientApiController
             'enabled' => $enabled,
             'current' => $server->egg_id,
             'eggs' => $enabled
-                ? Egg::query()->where('nest_id', $server->nest_id)->orderBy('name')->get(['id', 'name', 'description'])->toArray()
+                ? Egg::query()->where('nest_id', $server->nest_id)->orderBy('name')->get()->map(fn (Egg $egg) => [
+                    'id' => $egg->id,
+                    'name' => $egg->name,
+                    'description' => $egg->description,
+                    'images' => self::images($egg),
+                ])->all()
                 : [],
         ];
+    }
+
+    /** Name fragment => GitHub organisation whose avatar is the project's logo. First match wins. */
+    private const LOGOS = [
+        'neoforge' => 'neoforged', 'forge' => 'MinecraftForge', 'folia' => 'PaperMC', 'waterfall' => 'PaperMC',
+        'paper' => 'PaperMC', 'velocity' => 'PaperMC', 'purpur' => 'PurpurMC', 'fabric' => 'FabricMC', 'quilt' => 'QuiltMC',
+        'bungee' => 'SpigotMC', 'spigot' => 'SpigotMC', 'canvas' => 'CraftCanvasMC', 'leaves' => 'LeavesMC',
+        'leaf' => 'Winds-Studio', 'divine' => 'BX-Team', 'pufferfish' => 'pufferfish-gg', 'mohist' => 'MohistMC',
+        'arclight' => 'IzzelAliz', 'sponge' => 'SpongePowered', 'glowstone' => 'GlowstoneMC',
+    ];
+
+    /** Image addresses for an egg, best first. Eggs have no artwork of their own. */
+    private static function images(Egg $egg): array
+    {
+        $name = strtolower($egg->name);
+        $urls = [];
+        foreach (self::LOGOS as $fragment => $org) {
+            if (str_contains($name, $fragment)) {
+                $urls[] = "https://github.com/$org.png?size=96";
+                break;
+            }
+        }
+        if (!$urls && preg_match('/vanilla|minecraft|bedrock/', $name)) {
+            $urls[] = 'https://cdn.jsdelivr.net/gh/selfhst/icons/svg/minecraft.svg';
+        }
+        // An egg imported from an official repository says which folder it came from.
+        $source = preg_match('#(pterodactyl/[a-z-]+-eggs)/(?:refs/heads/)?[^/]+/(.+\.json)#', (string) $egg->update_url, $match)
+            ? "$match[1]/$match[2]"
+            : 'local/' . trim(preg_replace('/[^a-z0-9]+/', '-', $name), '-') . '/egg.json';
+
+        return array_merge($urls, EggImages::for($source));
     }
 
     public function update(Request $request, Server $server, ReinstallServerService $reinstaller): array

@@ -3,13 +3,13 @@ import React, { useEffect, useState } from 'react';
 import http from '@/api/http';
 import { ServerContext } from '@/state/server';
 import TitledGreyBox from '@/components/elements/TitledGreyBox';
-import Select from '@/components/elements/Select';
+import EggSelect from '@/components/server/settings/EggSelect';
 import useFlash from '@/plugins/useFlash';
 
 interface State {
     enabled: boolean;
     current: number;
-    eggs: { id: number; name: string; description: string | null }[];
+    eggs: { id: number; name: string; description: string | null; images: string[] }[];
 }
 
 export default () => {
@@ -59,21 +59,7 @@ export default () => {
 
     return (
         <TitledGreyBox title={'Server Egg'}>
-            <Select
-                aria-label={'Server egg'}
-                value={picked}
-                disabled={busy}
-                onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                    setPicked(Number(e.target.value));
-                }}
-            >
-                {data.eggs.map((egg) => (
-                    <option key={egg.id} value={egg.id}>
-                        {egg.name}
-                        {egg.id === data.current ? ' (current)' : ''}
-                    </option>
-                ))}
-            </Select>
+            <EggSelect eggs={data.eggs} value={picked} current={data.current} disabled={busy} onChange={setPicked} />
             <p className={'mt-2 text-xs text-mute'}>{data.eggs.find((e) => e.id === picked)?.description}</p>
             <label className={'mt-4 flex items-center gap-2 text-sm'}>
                 <input type={'checkbox'} checked={reinstall} disabled={busy} onChange={(e) => setReinstall(e.target.checked)} />

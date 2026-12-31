@@ -2,6 +2,7 @@
 
 namespace Pterodactyl\Http\Controllers\Admin;
 
+use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Pterodactyl\Models\Nest;
 use Pterodactyl\Models\Server;
@@ -11,13 +12,15 @@ use Illuminate\Validation\ValidationException;
 use Pterodactyl\Http\Controllers\Controller;
 use Prologue\Alerts\AlertsMessageBag;
 use Pterodactyl\Services\Smokepane\Sso;
+use Pterodactyl\Services\Smokepane\Roles;
+use Pterodactyl\Services\Smokepane\PhpMyAdmin;
 use Pterodactyl\Services\Smokepane\Turnstile;
 use Pterodactyl\Services\Smokepane\Subdomains;
 use Pterodactyl\Exceptions\DisplayException;
 
 class SmokepaneController extends Controller
 {
-    public const VERSION = '1.4.0';
+    public const VERSION = '1.5.0';
 
     public const BUILTIN = ['Paper', 'Folia', 'Velocity', 'Purpur', 'Vanilla', 'Snapshot', 'Fabric',
         'Leaf', 'DivineMC', 'Canvas', 'Leaves', 'Pufferfish', 'ASPaper', 'Mohist', 'Arclight', 'Sponge', 'BungeeCord', 'Waterfall'];
@@ -145,6 +148,7 @@ class SmokepaneController extends Controller
         $request->validate([
             'logo_file' => 'nullable|file|mimes:png,jpg,jpeg,webp,gif|max:1024',
             'sso' => 'nullable|array',
+            'pma_url' => ['nullable', 'required_if:pma_enabled,1', 'url', 'regex:~^https?://~i', 'max:255'],
             'subdomains.token' => 'nullable|string|max:200',
             'subdomains.domains' => 'nullable|string|max:2000',
             'subdomains.limit' => 'nullable|integer|between:0,100',
@@ -218,6 +222,15 @@ class SmokepaneController extends Controller
             'wiper' => $request->boolean('wiper'),
             'subdomains' => Subdomains::config()['enabled'],
         ])));
+        // The sign-on secret unlocks database logins, so only super admins may change these.
+        if ($request->has('pma_form') && $request->user()->root_admin && Roles::of($request->user()) === null) {
+            $secret = PhpMyAdmin::config()['secret'];
+            PhpMyAdmin::save([
+                'enabled' => $request->boolean('pma_enabled'),
+                'url' => rtrim((string) $request->input('pma_url'), '/'),
+                'secret' => $secret === '' || $request->boolean('pma_regenerate') ? Str::random(48) : $secret,
+            ]);
+        }
         $alert->success('Add-on settings saved.')->flash();
 
         return redirect()->route('admin.smokepane');
