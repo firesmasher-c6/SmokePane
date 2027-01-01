@@ -1,3 +1,5 @@
+import EnvNotice from '@/components/server/addons/EnvNotice';
+import EggIcon from '@/components/smokepane/EggIcon';
 import TransferListener from '@/components/server/TransferListener';
 import React, { lazy, useEffect, useState } from 'react';
 import { NavLink, Route, Switch, useRouteMatch } from 'react-router-dom';
@@ -15,6 +17,7 @@ import { useStoreState } from 'easy-peasy';
 import InstallListener from '@/components/server/InstallListener';
 import ErrorBoundary from '@/components/elements/ErrorBoundary';
 import { useLocation } from 'react-router';
+import LowResourceGate from '@/components/server/LowResourceGate';
 import ConflictStateRenderer from '@/components/server/ConflictStateRenderer';
 import PermissionRoute from '@/components/elements/PermissionRoute';
 import routes from '@/routers/routes';
@@ -24,6 +27,8 @@ const BedrockContainer = lazy(() => import('@/components/server/addons/BedrockCo
 const BandwidthContainer = lazy(() => import('@/components/server/addons/BandwidthContainer'));
 const ConfigsContainer = lazy(() => import('@/components/server/addons/ConfigsContainer'));
 const PluginsContainer = lazy(() => import('@/components/server/addons/PluginsContainer'));
+const ProxiesContainer = lazy(() => import('@/components/server/addons/ProxiesContainer'));
+const ModsContainer = lazy(() => import('@/components/server/addons/ModsContainer'));
 const ModpacksContainer = lazy(() => import('@/components/server/addons/ModpacksContainer'));
 const SplitterContainer = lazy(() => import('@/components/server/addons/SplitterContainer'));
 const ImporterContainer = lazy(() => import('@/components/server/addons/ImporterContainer'));
@@ -32,9 +37,11 @@ const PlayersContainer = lazy(() => import('@/components/server/addons/PlayersCo
 const EnvironmentContainer = lazy(() => import('@/components/server/addons/EnvironmentContainer'));
 const VersionsContainer = lazy(() => import('@/components/server/addons/VersionsContainer'));
 
+const MinecraftContainer = lazy(() => import('@/components/server/addons/MinecraftContainer'));
 const WiperContainer = lazy(() => import('@/components/server/addons/WiperContainer'));
 
 const addons = [
+    { path: '/minecraft', name: 'Minecraft', permission: 'file.read-content', component: MinecraftContainer },
     { path: '/wiper', name: 'Wiper', permission: 'schedule.read', component: WiperContainer },
     { path: '/addons', name: 'Addons', permission: 'file.create', component: BedrockContainer },
     { path: '/bandwidth', name: 'Bandwidth', permission: '*', component: BandwidthContainer },
@@ -44,6 +51,8 @@ const addons = [
     { path: '/importer', name: 'Importer', permission: 'file.create', component: ImporterContainer },
     { path: '/subdomains', name: 'Subdomains', permission: 'allocation.read', component: SubdomainsContainer },
     { path: '/plugins', name: 'Plugins', permission: 'file.create', component: PluginsContainer },
+    { path: '/proxies', name: 'Proxies', permission: 'allocation.read', component: ProxiesContainer },
+    { path: '/mods', name: 'Mods', permission: 'file.create', component: ModsContainer },
     { path: '/modpacks', name: 'Modpacks', permission: 'file.create', component: ModpacksContainer },
     { path: '/versions', name: 'Versions', permission: 'file.create', component: VersionsContainer },
     { path: '/splitter', name: 'Splitter', permission: '*', component: SplitterContainer },
@@ -53,8 +62,8 @@ const allPages = [...routes.server, ...addons];
 const sections: [string, string[]][] = [
     ['Server', ['Console', 'Players', 'Activity', 'Bandwidth']],
     ['Files and data', ['Files', 'Configs', 'Databases', 'Backups', 'Importer']],
-    ['Content', ['Versions', 'Plugins', 'Modpacks', 'Addons']],
-    ['Network', ['Network', 'Subdomains']],
+    ['Content', ['Minecraft', 'Versions', 'Plugins', 'Mods', 'Modpacks', 'Addons']],
+    ['Network', ['Network', 'Subdomains', 'Proxies']],
     ['Configuration', ['Startup', 'Environment', 'Schedules', 'Wiper']],
     ['Manage', ['Users', 'Splitter', 'Settings']],
 ];
@@ -82,6 +91,8 @@ const icons: Record<string, typeof I.Server> = {
     Importer: I.Download,
     Versions: I.Layers,
     Plugins: I.Puzzle,
+    Proxies: I.Sitemap,
+    Mods: I.Box,
     Modpacks: I.Package,
     Addons: I.Box,
     Network: I.Network,
@@ -90,9 +101,26 @@ const icons: Record<string, typeof I.Server> = {
     Environment: I.Key,
     Schedules: I.Calendar,
     Wiper: I.History,
+    Minecraft: I.Box,
     Users: I.Users,
     Splitter: I.Server,
     Settings: I.Settings,
+};
+
+// Route names stay short: menu settings and feature switches are keyed by them.
+const fullNames: Record<string, string> = {
+    Players: 'Player Manager',
+    Files: 'File Manager',
+    Configs: 'Config Editor',
+    Importer: 'Server Importer',
+    Versions: 'Version Changer',
+    Plugins: 'Plugin Installer',
+    Mods: 'Mod Installer',
+    Modpacks: 'Modpack Installer',
+    Proxies: 'Reverse Proxy',
+    Environment: 'Environment Variables',
+    Wiper: 'Server Wiper',
+    Splitter: 'Server Splitter',
 };
 
 export default () => {
@@ -136,7 +164,7 @@ export default () => {
     }, [uuid]);
     const pages = allPages.filter((p) => {
         const key = p.name?.toLowerCase() || '';
-        return config[key] !== false && (!['plugins', 'modpacks', 'versions', 'addons'].includes(key) || installers[key]);
+        return config[key] !== false && (!['plugins', 'mods', 'modpacks', 'versions', 'addons'].includes(key) || installers[key]);
     });
 
     const to = (value: string, url = false) => {
@@ -195,8 +223,8 @@ export default () => {
             const route = uuid ? pages.find((r) => r.name === item.key) : undefined;
             if (!route) return null;
             const link = (
-                <NavLink to={to(route.path, true)} exact={route.exact} className={'side-link'} title={collapsed ? item.label || route.name : undefined}>
-                    {icon(icons[route.name!] || I.Server)} {text(route.name!)}
+                <NavLink to={to(route.path, true)} exact={route.exact} className={'side-link'} title={collapsed ? item.label || fullNames[route.name!] || route.name : undefined}>
+                    {icon(icons[route.name!] || I.Server)} {text(fullNames[route.name!] || route.name!)}
                 </NavLink>
             );
             return route.permission ? (
@@ -249,7 +277,7 @@ export default () => {
                 {groups.slice(0, lead).map(section)}
                 <div className={'bot-head'}>
                     <span className={'side-initial !flex'} aria-hidden>
-                        {(name || '..').slice(0, 2)}
+                        <EggIcon uuid={uuid} name={name || '..'} />
                     </span>
                     <span className={'side-text min-w-0 flex-1'}>
                         <span className={'block truncate text-sm font-semibold text-bone'}>{name || 'Loading…'}</span>
@@ -281,23 +309,26 @@ export default () => {
                 <>
                     <InstallListener />
                     <TransferListener />
+                    <EnvNotice />
                     <WebsocketHandler />
                     {inConflictState && (!rootAdmin || (rootAdmin && !location.pathname.endsWith(`/server/${id}`))) ? (
                         <ConflictStateRenderer />
                     ) : (
                         <ErrorBoundary>
-                            <TransitionRouter>
-                                <Switch location={location}>
-                                    {pages.map(({ path, permission, component: Component }) => (
-                                        <PermissionRoute key={path} permission={permission} path={to(path)} exact>
-                                            <Spinner.Suspense>
-                                                <Component />
-                                            </Spinner.Suspense>
-                                        </PermissionRoute>
-                                    ))}
-                                    <Route path={'*'} component={NotFound} />
-                                </Switch>
-                            </TransitionRouter>
+                            <LowResourceGate key={uuid}>
+                                <TransitionRouter>
+                                    <Switch location={location}>
+                                        {pages.map(({ path, permission, component: Component }) => (
+                                            <PermissionRoute key={path} permission={permission} path={to(path)} exact>
+                                                <Spinner.Suspense>
+                                                    <Component />
+                                                </Spinner.Suspense>
+                                            </PermissionRoute>
+                                        ))}
+                                        <Route path={'*'} component={NotFound} />
+                                    </Switch>
+                                </TransitionRouter>
+                            </LowResourceGate>
                         </ErrorBoundary>
                     )}
                 </>

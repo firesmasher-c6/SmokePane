@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import useSWR from 'swr';
 import http from '@/api/http';
 import { ServerContext } from '@/state/server';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
@@ -17,11 +18,50 @@ export default () => {
     const [note, setNote] = useState('');
     const [error, setError] = useState('');
     const [failed, setFailed] = useState<string[]>([]);
+    const [profile, setProfile] = useState('');
+    const [label, setLabel] = useState('');
     const offline = !status || status === 'offline';
     const base = `/api/client/servers/${uuid}`;
 
-    const fromSftp = async () => {
+    const { data: saved, mutate } = useSWR<{ profiles: any[]; ports: number[] }>(['importProfiles', uuid], () =>
+        http.get(`${base}/import/profiles`).then((r) => r.data)
+    );
+    const ports = saved?.ports || [22];
+    useEffect(() => {
+        if (saved && !saved.ports.includes(Number(form.port))) setForm((f) => ({ ...f, port: String(saved.ports[0]) }));
+    }, [saved, form.port]);
+
+    const pick = (id: string) => {
+        const found = saved?.profiles.find((p) => String(p.id) === id);
+        setProfile(id);
+        setLabel(found?.name || '');
+        setForm({ ...form, host: found?.host || '', port: String(found?.port || ports[0]), username: found?.username || '', password: '', directory: found?.directory || '' });
+    };
+
+    const save = () => {
         const { url, ...login } = form;
+        setError('');
+        http.post(`${base}/import/profiles`, { ...login, name: label.trim() })
+            .then(async ({ data }) => {
+                await mutate();
+                setProfile(String(data.id));
+                setForm({ ...form, password: '' });
+                setNote('Profile saved.');
+            })
+            .catch((e) => setError(explain(e)));
+    };
+
+    const remove = () =>
+        http.delete(`${base}/import/profiles/${profile}`)
+            .then(() => {
+                pick('');
+                return mutate();
+            })
+            .catch((e) => setError(explain(e)));
+
+    const fromSftp = async () => {
+        const { url, ...typed } = form;
+        const login = profile ? { profile, directory: form.directory } : typed;
         setNote('Reading the file list…');
         const { data } = await http.post(`${base}/import/scan`, login, { timeout: 0 });
         const skipped: string[] = [];
@@ -81,8 +121,10 @@ export default () => {
             {label}
             <input
                 type={type}
-                required={required}
+                required={required && !(profile && key === 'password')}
                 value={form[key]}
+                readOnly={!!profile && ['host', 'username', 'password'].includes(key)}
+                placeholder={profile && key === 'password' ? 'Saved' : undefined}
                 disabled={busy}
                 autoComplete={type === 'password' ? 'new-password' : 'off'}
                 onChange={(e) => setForm({ ...form, [key]: e.target.value })}
@@ -104,11 +146,33 @@ export default () => {
                     ))}
                 </div>
                 <form onSubmit={submit} className={'space-y-4'}>
+                    {mode === 'sftp' && (
+                        <label className={'sp-field'}>
+                            Profile
+                            <select value={profile} disabled={busy} onChange={(e) => pick(e.target.value)}>
+                                <option value={''}>New connection</option>
+                                {saved?.profiles.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.name} ({p.username}@{p.host}:{p.port})
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    )}
                     <div className={`sp-import sp-import-${mode}`}>
                         {mode === 'sftp' ? (
                             <>
                                 {field('host', 'Host')}
-                                {field('port', 'Port', 'number')}
+                                <label className={'sp-field sp-field-port'}>
+                                    Port
+                                    <select value={form.port} disabled={busy || !!profile} onChange={(e) => setForm({ ...form, port: e.target.value })}>
+                                        {ports.map((port) => (
+                                            <option key={port} value={port}>
+                                                {port}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
                                 {field('username', 'Username')}
                                 {field('password', 'Password', 'password')}
                                 {field('directory', 'Folder', 'text', false, 'Leave empty to import everything.')}
@@ -117,6 +181,30 @@ export default () => {
                             field('url', 'Archive URL', 'url', true, 'A direct download link.')
                         )}
                     </div>
+                    {mode === 'sftp' && (
+                        <div className={'flex flex-wrap items-end gap-2'}>
+                            {profile ? (
+                                <button type={'button'} className={'btn btn-sm'} data-danger disabled={busy} onClick={remove}>
+                                    Delete profile
+                                </button>
+                            ) : (
+                                <>
+                                    <label className={'sp-field min-w-0 flex-1'}>
+                                        Save as profile
+                                        <input value={label} maxLength={60} placeholder={'Old host'} onChange={(e) => setLabel(e.target.value)} />
+                                    </label>
+                                    <button
+                                        type={'button'}
+                                        className={'btn'}
+                                        disabled={busy || !label.trim() || !form.host || !form.username || !form.password}
+                                        onClick={save}
+                                    >
+                                        Save profile
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    )}
                     {error && <p role={'alert'} className={'text-sm text-red-300'}>{error}</p>}
                     {note && <p role={'status'} className={'text-sm'}>{note}</p>}
                     {failed.length > 0 && (
@@ -135,15 +223,23 @@ export default () => {
                 </form>
             </section>
             <aside className={'panel sp-sticky space-y-4'}>
+                <h3 className={'sp-title'}>Supported SFTP ports</h3>
+                <p className={'flex flex-wrap gap-1.5'}>
+                    {ports.map((port) => (
+                        <span key={port} className={'sp-badge tabular-nums'}>
+                            {port}
+                        </span>
+                    ))}
+                </p>
                 <h3 className={'sp-title'}>Before you start</h3>
                 <ul className={'sp-rows text-sm'}>
-                    <li className={'sp-env'}>
+                    <li className={'sp-env !flex !flex-nowrap items-center gap-2'}>
                         <span className={'sp-dot'} data-ok={offline} />
-                        {offline ? 'Server is stopped.' : 'Stop the server before importing.'}
+                        <span className={'min-w-0 flex-1'}>{offline ? 'Server is stopped.' : 'Stop the server before importing.'}</span>
                     </li>
-                    <li className={'sp-env'}>
+                    <li className={'sp-env !flex !flex-nowrap items-center gap-2'}>
                         <span className={'sp-dot'} />
-                        Files with the same name are replaced. Back up first.
+                        <span className={'min-w-0 flex-1'}>Files with the same name are replaced. Back up first.</span>
                     </li>
                 </ul>
             </aside>

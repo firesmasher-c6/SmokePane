@@ -22,6 +22,44 @@ class Menu
         'life' => 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM5.600 5.600l3.600 3.600M14.800 14.800l3.600 3.600M18.400 5.600l-3.600 3.600M9.200 14.800l-3.600 3.600',
     ];
 
+    /** The icons both panels draw by default, so the editor preview matches them. Keep in step with the routers. */
+    public const REAL = [
+        'dashboard' => 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+        'admin' => 'M20 13c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V5l8-3 8 3z',
+        'privacy' => 'M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3 3.800M6.6 6.600C3.700 8.500 2 12 2 12s3.500 7 10 7a10 10 0 0 0 4.400-1M9.900 9.900a3 3 0 0 0 4.200 4.200',
+        'account:Account' => 'M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+        'account:API Credentials' => 'M15.5 7.5 19 4M21 2l-9.6 9.6M7.5 10a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
+        'account:SSH Keys' => 'M4 17l6-6-6-6M12 19h8',
+        'account:Activity' => 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2',
+        'back' => 'M15 18l-6-6 6-6',
+        'manage' => 'M20 13c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V5l8-3 8 3z',
+        'Console' => 'M4 17l6-6-6-6M12 19h8',
+        'Players' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+        'Activity' => 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2',
+        'Bandwidth' => 'M4 19a10 10 0 1 1 16 0M12 14l4-4',
+        'Files' => 'M4 20a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2z',
+        'Configs' => 'M14 2H5v20h14V7zM14 2v5h5M8 13h8M8 17h6',
+        'Databases' => 'M12 2c5 0 9 1.3 9 3s-4 3-9 3-9-1.3-9-3 4-3 9-3zM3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5M3 12c0 1.7 4 3 9 3s9-1.3 9-3',
+        'Backups' => 'M2 3h20v5H2zM4 8v13h16V8M10 12h4',
+        'Importer' => 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3',
+        'Minecraft' => 'm12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10',
+        'Versions' => 'm12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5',
+        'Plugins' => 'M10 4a2 2 0 0 1 4 0v2h4v4h2a2 2 0 0 1 0 4h-2v6h-5v-2a2 2 0 0 0-4 0v2H4v-5h2a2 2 0 0 0 0-4H4V6h6z',
+        'Proxies' => 'M9 3h6v6H9zM3 15h6v6H3zM15 15h6v6h-6zM12 9v3M6 15v-3h12v3',
+        'Mods' => 'M21 16V8l-9-5-9 5v8l9 5zM3 8l9 5 9-5M12 13v8',
+        'Modpacks' => 'M21 16V8l-9-5-9 5v8l9 5zM3 8l9 5 9-5M12 13v8M7.5 5.5l9 5',
+        'Addons' => 'M4 8h16v12H4zM3 4h18v4H3zM9 12h6',
+        'Network' => 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM2 12h20M12 2c3 3 4 6 4 10s-1 7-4 10c-3-3-4-6-4-10s1-7 4-10z',
+        'Subdomains' => 'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',
+        'Startup' => 'M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1zM12 15l-3-3a22 22 0 0 1 2-4A13 13 0 0 1 22 2c0 2.7-.8 7.5-6 11a22 22 0 0 1-4 2zM9 12H4s.5-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.5 4-2c1.1-1.6 0-5 0-5',
+        'Environment' => 'M15.5 7.5 19 4M21 2l-9.6 9.6M7.5 10a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
+        'Schedules' => 'M3 5h18v16H3zM16 3v4M8 3v4M3 11h18',
+        'Wiper' => 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2',
+        'Users' => 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+        'Splitter' => 'M2 3h20v7H2zM2 14h20v7H2zM6 6.5h.01M6 17.5h.01',
+        'Settings' => 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+    ];
+
     public const SIDEBARS = ['dashboard' => 'Dashboard and account', 'server' => 'Server', 'admin' => 'Admin'];
 
     /** Built-in layouts: [group heading, [key => name]]. Client keys must match the routers. */
@@ -33,12 +71,12 @@ class Menu
         ],
         'server' => [
             ['', ['back' => 'Dashboard']],
-            ['Server', ['Console' => 'Console', 'Players' => 'Players', 'Activity' => 'Activity', 'Bandwidth' => 'Bandwidth']],
-            ['Files and data', ['Files' => 'Files', 'Configs' => 'Configs', 'Databases' => 'Databases', 'Backups' => 'Backups', 'Importer' => 'Importer']],
-            ['Content', ['Versions' => 'Versions', 'Plugins' => 'Plugins', 'Modpacks' => 'Modpacks', 'Addons' => 'Addons']],
-            ['Network', ['Network' => 'Network', 'Subdomains' => 'Subdomains']],
-            ['Configuration', ['Startup' => 'Startup', 'Environment' => 'Environment', 'Schedules' => 'Schedules', 'Wiper' => 'Server Wiper']],
-            ['Manage', ['Users' => 'Users', 'Splitter' => 'Splitter', 'Settings' => 'Settings']],
+            ['Server', ['Console' => 'Console', 'Players' => 'Player Manager', 'Activity' => 'Activity', 'Bandwidth' => 'Bandwidth']],
+            ['Files and data', ['Files' => 'File Manager', 'Configs' => 'Config Editor', 'Databases' => 'Databases', 'Backups' => 'Backups', 'Importer' => 'Server Importer']],
+            ['Content', ['Minecraft' => 'Minecraft', 'Versions' => 'Version Changer', 'Plugins' => 'Plugin Installer', 'Mods' => 'Mod Installer', 'Modpacks' => 'Modpack Installer', 'Addons' => 'Addons']],
+            ['Network', ['Network' => 'Network', 'Subdomains' => 'Subdomains', 'Proxies' => 'Reverse Proxy']],
+            ['Configuration', ['Startup' => 'Startup', 'Environment' => 'Environment Variables', 'Schedules' => 'Schedules', 'Wiper' => 'Server Wiper']],
+            ['Manage', ['Users' => 'Users', 'Splitter' => 'Server Splitter', 'Settings' => 'Settings']],
             ['', ['manage' => 'Manage in admin']],
         ],
         'admin' => [
@@ -46,7 +84,7 @@ class Menu
             ['Infrastructure', ['servers' => 'Servers', 'nodes' => 'Nodes', 'locations' => 'Locations', 'databases' => 'Databases', 'mounts' => 'Mounts']],
             ['Eggs', ['nests' => 'Nests', 'smokepane/eggs' => 'Egg Catalog']],
             ['People and access', ['users' => 'Users', 'smokepane/roles' => 'Admin Roles', 'smokepane/rules' => 'SSO Rules']],
-            ['Theme', ['smokepane/appearance' => 'Panel Appearance', 'smokepane/menu' => 'Menus & Footer', 'smokepane' => 'Add-ons', 'smokepane/splitter' => 'Server Splitter', 'smokepane/announcements' => 'Announcements']],
+            ['Theme', ['smokepane/appearance' => 'Panel Appearance', 'smokepane/menu' => 'Menus & Footer', 'smokepane' => 'Add-ons', 'smokepane/splitter' => 'Server Splitter', 'smokepane/announcements' => 'Announcements', 'smokepane/emails' => 'Email Templates']],
             ['System', ['settings' => 'Settings', 'api' => 'Application API']],
         ],
     ];

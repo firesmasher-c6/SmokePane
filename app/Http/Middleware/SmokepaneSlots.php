@@ -7,15 +7,15 @@ use Illuminate\Http\Request;
 use Pterodactyl\Models\Server;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Pterodactyl\Services\Smokepane\SplitService;
 
-/** Split and subdomain slots on Build Configuration and the application API. */
+/** Split, subdomain and proxy slots on Build Configuration and the application API. */
 class SmokepaneSlots
 {
     /** name => [table, column] */
     private const SLOTS = [
         'splits' => ['smokepane_split_limits', 'splits'],
         'subdomains' => ['smokepane_subdomain_limits', 'slots'],
+        'proxies' => ['smokepane_proxy_limits', 'slots'],
     ];
 
     public static function values(Server $server): array
@@ -39,11 +39,7 @@ class SmokepaneSlots
                 $input[$key] = $request->input($field);
             }
         }
-        Validator::make($input, ['splits' => 'nullable|integer|between:0,100', 'subdomains' => 'nullable|integer|between:0,100'])->validate();
-
-        if ($api && $request->isMethod('patch')) {
-            $this->keepSplitShares($request);
-        }
+        Validator::make($input, ['splits' => 'nullable|integer|between:0,100', 'subdomains' => 'nullable|integer|between:0,100', 'proxies' => 'nullable|integer|between:0,100'])->validate();
 
         $response = $next($request);
         if ($response->getStatusCode() >= 400 || ($response->exception ?? null)) {
@@ -65,33 +61,5 @@ class SmokepaneSlots
         }
 
         return $response;
-    }
-
-    /** A billing panel sends the whole plan; what the splits already hold comes out of it. */
-    private function keepSplitShares(Request $request): void
-    {
-        $server = $request->route('server');
-        $server = $server instanceof Server ? $server : Server::query()->find($server);
-        if (!$server) {
-            return;
-        }
-        $children = SplitService::children($server);
-        if ($children->isEmpty()) {
-            return;
-        }
-        $data = $request->all();
-        foreach (SplitService::RESOURCES as $key => $column) {
-            $held = (int) $children->sum($column) + ($key === 'allocations' ? $children->count() : 0);
-            $feature = in_array($key, ['databases', 'allocations', 'backups'], true);
-            foreach ($feature ? ["feature_limits.$key"] : ["limits.$key", $key] as $field) {
-                $value = data_get($data, $field);
-                if (is_numeric($value)) {
-                    // 0 means unlimited for memory, CPU and disk, so never shrink down to it.
-                    $left = $feature ? max(0, $value - $held) : ($value > 0 ? max(1, $value - $held) : 0);
-                    data_set($data, $field, (int) $left);
-                }
-            }
-        }
-        $request->merge($data);
     }
 }

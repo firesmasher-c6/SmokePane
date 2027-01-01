@@ -142,7 +142,6 @@ export default ({ uuid, canRestore, canDelete, onRestored, onClose }: Props) => 
                                 message: 'This cannot be undone.',
                                 confirm: 'Delete forever',
                                 danger: true,
-                                type: name,
                             }).then((ok) => ok && run('delete', picked));
                         }}
                     >

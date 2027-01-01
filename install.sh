@@ -1,9 +1,15 @@
 #!/bin/sh
-# Usage: sh install.sh /var/www/pterodactyl
+# Usage: sh install.sh /var/www/pterodactyl    (panel)
+#        sh install.sh --agent                 (node: reverse proxy agent)
+#        sh install.sh --agent --no-root       (unprivileged container)
+#        sh install.sh /var/www/pterodactyl --agent    (both)
 set -eu
 umask 022
-SRC=$(cd "$(dirname "$0")" && pwd); P=${1:?panel path}
-grep -q "'version' => '1.15.2'" "$P/config/app.php" || { echo "Only panel 1.15.2 is supported. Nothing changed."; exit 1; }
+SRC=$(cd "$(dirname "$0")" && pwd)
+if [ "${1:-}" = --agent ] && [ "${2:-}" = --no-root ]; then exec sh "$SRC/agent/install-no-root.sh"; fi
+if [ "${1:-}" = --agent ]; then exec sh "$SRC/agent/install.sh"; fi
+P=${1:?panel path}
+grep -q "'version' => '1\.15\.[23]'" "$P/config/app.php" || { echo "Only panel 1.15.2 and 1.15.3 are supported. Nothing changed."; exit 1; }
 P=$(cd "$P" && pwd); B="$P/.smokepane-backup"; mkdir -p "$B"
 trap '[ $? = 0 ] || echo "Install failed partway. Fix the error and run it again, or undo with: sh uninstall.sh $P"' EXIT
 cd "$SRC"
@@ -29,6 +35,11 @@ while read -r f; do
     while [ "$d" != . ]; do chmod u+rwx,go+rx "$d"; d=$(dirname "$d"); done
     if [ "$(id -u)" = 0 ]; then chown "$OWNER" "$f" "$(dirname "$f")"; fi
 done < "$B/list"
+# Remove route blocks from an earlier install so a broken one cannot stop artisan. smokepane:inject adds them again.
+for f in routes/*.php; do
+    # Without the end marker, sed would delete the rest of the file.
+    if grep -q '^// smokepane:end' "$f"; then sed -i '/^\/\/ smokepane:start/,/^\/\/ smokepane:end/d' "$f"; fi
+done
 if command -v composer >/dev/null 2>&1; then
     COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --optimize --no-interaction
 fi
@@ -42,8 +53,11 @@ php artisan migrate --force --path=database/migrations/2027_01_02_000000_create_
 php artisan migrate --force --path=database/migrations/2027_01_03_000000_create_smokepane_bandwidth_tables.php
 php artisan migrate --force --path=database/migrations/2027_01_04_000000_create_smokepane_subdomain_limits_table.php
 php artisan migrate --force --path=database/migrations/2027_01_05_000000_create_smokepane_bin_table.php
+php artisan migrate --force --path=database/migrations/2027_01_10_000000_create_smokepane_proxy_limits_table.php
 php artisan migrate --force --path=database/migrations/2027_01_06_000000_create_smokepane_wipes_table.php
 php artisan migrate --force --path=database/migrations/2027_01_07_000000_add_smokepane_fix_columns.php
+php artisan migrate --force --path=database/migrations/2027_01_08_000000_create_smokepane_import_profiles_table.php
+php artisan migrate --force --path=database/migrations/2027_01_09_000000_create_smokepane_proxies_table.php
 mkdir -p public/smokepane
 php artisan view:clear
 php artisan config:clear
@@ -56,3 +70,4 @@ if [ "$(id -u)" = 0 ] && command -v systemctl >/dev/null 2>&1; then
 fi
 echo "Installed. Now in $P run: yarn build:production"
 echo "Restart Wings on every node so the recycle bin takes effect."
+if [ "${2:-}" = --agent ]; then sh "$SRC/agent/install.sh"; fi

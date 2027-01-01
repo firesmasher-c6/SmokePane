@@ -27,7 +27,7 @@
             <div id="mn-groups"></div>
         </aside>
         <div class="mn-page">
-            <div class="mn-blank" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="mn-blank"><p class="ax-help">Dimmed and crossed-out items are hidden from users. Pages also stay hidden from users without permission to see them.</p></div>
             <footer class="mn-footer" id="mn-footer" aria-label="Footer preview"></footer>
         </div>
     </div>
@@ -52,6 +52,16 @@
     .mn-head:hover, .mn-item:hover { background: rgb(255 255 255 / .08); color: var(--bone); }
     .mn-item svg { flex: none; }
     .mn-label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    #mn { padding: 20px; background: rgb(17 17 19 / .94); border: 1px solid var(--line); border-radius: 16px; }
+    .mn-bar .ax-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line-2); border-radius: 12px; }
+    .mn-bar .ax-chips label { position: relative; margin: 0; cursor: pointer; }
+    .mn-bar .ax-chips input { position: absolute; opacity: 0; }
+    .mn-bar .ax-chips span { display: block; padding: 7px 14px; border-radius: 8px; color: var(--mute); }
+    .mn-bar .ax-chips input:checked + span { background: var(--bone); color: var(--bg); }
+    .mn-bar .ax-chips input:focus-visible + span { outline: 2px solid var(--bone); outline-offset: 2px; }
+    .mn-server { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 8px 0 13px; color: var(--mute); }
+    .mn-server b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: rgb(255 255 255 / .08); font-size: 10px; }
+    .mn-tag { font-size: 11px; white-space: nowrap; }
     .mn-off { opacity: .4; text-decoration: line-through; }
     .mn-over { box-shadow: 0 -2px 0 var(--bone); }
     .mn-more, .mn-plus { border: 0; background: transparent; color: var(--mute); border-radius: 8px; min-width: 32px; min-height: 32px; }
@@ -91,11 +101,12 @@
     <script>
     (function () {
         var data = @json($data), names = @json($names), icons = @json(array_keys(\Pterodactyl\Services\Smokepane\Menu::ICONS));
+        var realPaths = @json(\Pterodactyl\Services\Smokepane\Menu::REAL), off = @json($off), servers = @json($servers, JSON_HEX_TAG | JSON_HEX_AMP);
         var defaults = {!! json_encode($defaults, JSON_HEX_TAG | JSON_HEX_AMP) !!};
         var form = document.getElementById('mn'), box = document.getElementById('mn-groups'), footer = document.getElementById('mn-footer'), pop = document.getElementById('mn-pop');
         var paths = @json(\Pterodactyl\Services\Smokepane\Menu::ICONS);
         var tab = 'dashboard', dragged = null;
-        var guess = { dashboard: 'home', servers: 'globe', admin: 'shield', privacy: 'shield', back: 'home', Console: 'chat', Players: 'heart', Databases: 'book', databases: 'book', Network: 'globe', Subdomains: 'globe', Settings: 'life', settings: 'life' };
+        var guess = { dashboard: 'home', servers: 'globe', admin: 'shield', privacy: 'shield', back: 'home', Console: 'chat', Players: 'heart', Databases: 'book', databases: 'book', Network: 'globe', Subdomains: 'link', Proxies: 'link', Settings: 'life', settings: 'life' };
         // The admin sidebar on this page already holds the real icons, so copy them.
         var real = {};
         document.querySelectorAll('.sp-nav a').forEach(function (a) {
@@ -108,10 +119,10 @@
             (kids || []).forEach(function (k) { node.append(k); });
             return node;
         }
-        function svg(name) {
+        function svg(name, d) {
             var ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
             [['viewBox', '0 0 24 24'], ['width', 18], ['height', 18], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', 2], ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true']].forEach(function (a) { s.setAttribute(a[0], a[1]); });
-            p.setAttribute('d', paths[name] || paths.link);
+            p.setAttribute('d', d || paths[name] || paths.link);
             s.append(p);
             return s;
         }
@@ -184,10 +195,11 @@
         function row(groups, g, i) {
             var items = groups[g].items, item = items[i], custom = item.key.indexOf('link:') === 0;
             var fallback = custom ? 'Custom link' : names[tab][item.key];
-            var icon = item.icon ? svg(item.icon) : (tab === 'admin' && real[item.key] ? real[item.key].cloneNode(true) : svg(guess[item.key] || (custom ? 'link' : 'book')));
+            var icon = item.icon ? svg(item.icon) : (tab === 'admin' && real[item.key] ? real[item.key].cloneNode(true) : svg(guess[item.key] || (custom ? 'link' : 'book'), realPaths[item.key]));
             var label = el('span', { className: 'mn-label', textContent: item.label || fallback });
             var line = el('div', { className: 'mn-item' + (item.hidden ? ' mn-off' : ''), draggable: true }, [icon, label]);
             function rename() { if (label.isConnected) edit(label, item, 'label', fallback); }
+            if (tab === 'server' && off.indexOf(item.key) > -1) line.append(el('span', { className: 'mn-tag', textContent: 'Off in Add-ons' }));
             wire(line, rename, function (x, y) {
                 var list = [['Rename', rename]], extra = null;
                 if (custom) list.push(['Edit address', function () { edit(label, item, 'url', 'https://… or /path', 500); }]);
@@ -214,7 +226,10 @@
             line.ondragstart = function (e) { dragged = { items: items, index: i }; e.dataTransfer.setData('text', item.key); };
             line.ondragend = function () { dragged = null; };
             drop(line, items, i);
-            return line;
+            if (item.key !== 'servers' || !servers.length) return line;
+            return el('div', {}, [line].concat(servers.map(function (name) {
+                return el('div', { className: 'mn-server' }, [el('b', { textContent: name.slice(0, 2).toUpperCase() }), el('span', { className: 'mn-label', textContent: name })]);
+            })));
         }
         function draw() {
             var groups = data.sidebars[tab];

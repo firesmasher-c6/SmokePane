@@ -17,7 +17,9 @@ class SmokepaneAnnouncementController extends ClientApiController
             'type' => $a['type'],
             'mode' => $a['mode'],
             'link' => $a['link'] ?? '',
-        ], Announcements::visibleTo($request->user()))];
+            'button' => $a['button'] ?? '',
+            'color' => $a['type'] === 'custom' ? ($a['color'] ?? '') : '',
+        ], Announcements::visibleTo($request->user(), $request->string('server')->toString() ?: null))];
     }
 
     public function dismiss(Request $request, string $id)

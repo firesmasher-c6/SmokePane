@@ -55,6 +55,9 @@ class Roles
         'announcements' => ['Announcements', 'smokepane/announcements', 'Panel banners.', [
             'read' => 'View announcements.', 'update' => 'Publish, change and delete announcements.',
         ]],
+        'emails' => ['Email Templates', 'smokepane/emails', 'Emails carry password reset links, so grant this only to people you trust fully.', [
+            'read' => 'View and preview the email template.', 'update' => 'Change the template and send test emails.',
+        ]],
         'splitter' => ['Server Splitter', 'smokepane/splitter', 'Server splitting.', [
             'read' => 'View splitter settings.', 'update' => 'Change settings and assign splits.',
         ]],

@@ -7,6 +7,9 @@ import EmptyState from '@/components/smokepane/EmptyState';
 import Can from '@/components/elements/Can';
 import { explain } from './lib';
 import { files, install, installed, Pack, uninstall } from './bedrock';
+import useConfig from '@/components/smokepane/config';
+import Browser from './Browser';
+import { curseforge } from './catalog';
 
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
@@ -16,6 +19,9 @@ export default () => {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState('');
     const [error, setError] = useState('');
+
+    const config = useConfig();
+    const forge = useMemo(() => curseforge(uuid, 'addons'), [uuid]);
 
     const load = () =>
         installed(fs)
@@ -48,7 +54,7 @@ export default () => {
     return (
         <ServerContentBlock title={'Addons'}>
             <section className={'panel w-full max-w-3xl space-y-5'}>
-                <h2>Bedrock addons</h2>
+                <h2>Upload an addon</h2>
                 <Can action={'file.create'}>
                     <div className={'space-y-3'}>
                         <label className={'block'}>
@@ -106,7 +112,7 @@ export default () => {
                                         className={'btn btn-sm'}
                                         disabled={busy}
                                         onClick={() =>
-                                            ask({ title: `Remove ${p.name}?`, confirm: 'Remove', danger: true, type: p.name }).then(
+                                            ask({ title: `Remove ${p.name}?`, confirm: 'Remove', danger: true }).then(
                                                 (ok) => ok && run(() => uninstall(fs, p).then(() => `Removed ${p.name}.`))
                                             )
                                         }
@@ -123,6 +129,26 @@ export default () => {
                     texturepack-required to true under Configs. Some addons also need experiments turned on in the world.
                 </p>
             </section>
+            {config?.curseforge && (
+                <Can action={'file.create'}>
+                    <div className={'mt-6 w-full max-w-3xl'}>
+                        <h2 className={'mb-3'}>Browse CurseForge</h2>
+                        <Browser
+                            kind={'addon'}
+                            sources={{ CurseForge: forge.search }}
+                            releases={forge.releases}
+                            install={async (_, build) => {
+                                const { url } = await forge.download(build.value.project, build.value.id);
+                                const names = await install(fs, url);
+                                await load();
+                                return `Installed ${names.join(', ')}. Restart the server to load it.`;
+                            }}
+                            installed={[]}
+                            uninstall={async () => undefined}
+                        />
+                    </div>
+                </Can>
+            )}
         </ServerContentBlock>
     );
 };

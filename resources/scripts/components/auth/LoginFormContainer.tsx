@@ -2,7 +2,7 @@ import BrandLogo from '@/components/smokepane/BrandLogo';
 import React, { forwardRef } from 'react';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import { Form } from 'formik';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import useConfig from '@/components/smokepane/config';
@@ -12,7 +12,7 @@ import ProviderIcon from '@/components/auth/ProviderIcon';
 const errors: Record<string, string> = {
     unavailable: 'That sign-in method is not available.',
     failed: 'Sign-in did not complete. Try again.',
-    no_account: 'No account is linked to it or uses its verified email. Sign in with your password, then link it under Account.',
+    no_account: 'No account is linked to it. Sign in with your password, then link it under Account.',
     two_factor: 'Your account has two-factor authentication. Sign in with your password.',
 };
 
@@ -42,7 +42,7 @@ type Props = React.DetailedHTMLProps<React.FormHTMLAttributes<HTMLFormElement>, 
 export default forwardRef<HTMLFormElement, Props>(({ title, ...props }, ref) => {
     const name = useStoreState((state: ApplicationStore) => state.settings.data?.name || 'Pterodactyl');
     const { pathname, search } = useLocation();
-    const { turnstile } = useConfig();
+    const { turnstile, registration, signup_url: signupUrl } = useConfig();
     const login = pathname === '/auth/login';
     const error = login && errors[new URLSearchParams(search).get('sso_error') || ''];
 
@@ -62,8 +62,13 @@ export default forwardRef<HTMLFormElement, Props>(({ title, ...props }, ref) => 
             <Form {...props} ref={ref} className={'block w-full'}>
                 <div className={'panel sp-auth-card w-full'}>
                     {props.children}
-                    {turnstile && (login || /^\/auth\/(password|password\/reset\/[^/]+|login\/checkpoint)\/?$/.test(pathname)) && <Turnstile siteKey={turnstile} />}
+                    {turnstile && (login || /^\/auth\/(password|password\/reset\/[^/]+|register|login\/checkpoint)\/?$/.test(pathname)) && <Turnstile siteKey={turnstile} />}
                     {login && <Providers />}
+                    {login && registration && (
+                        <p className={'mt-6 text-center text-sm'}>
+                            {signupUrl ? <a href={signupUrl}>Create an account</a> : <Link to={'/auth/register'}>Create an account</Link>}
+                        </p>
+                    )}
                 </div>
             </Form>
             <p className={'mt-6 text-center text-xs text-mute'}>

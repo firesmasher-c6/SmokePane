@@ -1,0 +1,11 @@
+{
+  "name": "smokepane-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build src/index.ts --compile --minify --outfile dist/smokepane-proxy",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": { "nginx-binaries": "^0.7.1", "bun": "^1.2.0", "@types/bun": "^1.2.0", "typescript": "^5.6.0" }
+}

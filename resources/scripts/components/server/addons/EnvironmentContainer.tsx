@@ -117,7 +117,7 @@ export default () => {
                                                 aria-label={`Delete ${key}`}
                                                 disabled={busy}
                                                 onClick={() =>
-                                                    ask({ title: `Delete ${key}?`, confirm: 'Delete', danger: true, type: key }).then(
+                                                    ask({ title: `Delete ${key}?`, confirm: 'Delete', danger: true }).then(
                                                         (ok) => ok && change(() => http.delete(`${url}/${key}`), false)
                                                     )
                                                 }

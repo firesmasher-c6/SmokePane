@@ -8,7 +8,9 @@
         '.sp-dialog h2{margin:0 0 8px;font-size:18px;color:inherit;overflow-wrap:anywhere}' +
         '.sp-dialog p{margin:0 0 14px;font-size:14px;color:rgb(var(--sp-mute,161 161 170));overflow-wrap:anywhere}' +
         '.sp-dialog label{display:block;margin:0 0 14px;font-size:13px;font-weight:400;overflow-wrap:anywhere}' +
-        '.sp-dialog code{padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.4);color:inherit;user-select:all}' +
+        '.sp-dialog code{padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.4);color:inherit}' +
+        '.sp-dialog button.sp-copy{padding:1px 6px;border:1px solid rgba(255,255,255,.18);border-radius:6px;background:rgba(0,0,0,.4);color:inherit;font:inherit;cursor:pointer}' +
+        '.sp-dialog button.sp-copy:hover{border-color:rgba(255,255,255,.4)}' +
         '.sp-dialog input{display:block;width:100%;min-height:40px;margin-top:8px;padding:0 12px;border:1px solid rgba(255,255,255,.18);border-radius:10px;background:rgba(0,0,0,.35);color:inherit}' +
         '.sp-dialog footer{display:flex;justify-content:flex-end;gap:8px}' +
         '.sp-dialog footer button{min-height:38px;padding:0 16px;border:1px solid rgba(255,255,255,.16);border-radius:10px;background:transparent;color:inherit;font-weight:600}' +
@@ -33,9 +35,43 @@
             if (options.message) form.appendChild(make('p', options.message));
             if (options.type) {
                 var label = make('label', 'Type ');
-                label.appendChild(make('code', options.type));
+                var copy = make('button'), phrase = make('code', options.type), state = make('span');
+                copy.type = 'button';
+                copy.className = 'sp-copy';
+                copy.title = 'Copy';
+                copy.setAttribute('aria-label', 'Copy ' + options.type);
+                copy.appendChild(phrase);
+                state.setAttribute('role', 'status');
+                // Keeps the panel's status card style off this inline note.
+                state.setAttribute('data-bare', '');
+                // Fallback for panels served over plain HTTP. The field must sit inside the modal to take focus.
+                var legacy = function () {
+                    var area = make('textarea');
+                    area.value = options.type;
+                    dialog.appendChild(area);
+                    area.select();
+                    var done = document.execCommand('copy');
+                    area.remove();
+                    return done;
+                };
+                copy.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var say = function (done) {
+                        state.textContent = done ? ' Copied' : ' Could not copy';
+                        input.focus();
+                    };
+                    if (navigator.clipboard && window.isSecureContext) {
+                        navigator.clipboard.writeText(options.type).then(function () { say(true); }, function () { say(legacy()); });
+                    } else {
+                        say(legacy());
+                    }
+                });
+                label.htmlFor = 'sp-dialog-input';
+                label.appendChild(copy);
                 label.appendChild(document.createTextNode(' to confirm'));
+                label.appendChild(state);
                 input = make('input');
+                input.id = 'sp-dialog-input';
                 input.autocomplete = 'off';
                 input.spellcheck = false;
                 input.addEventListener('input', function () { ok.disabled = input.value !== options.type; });

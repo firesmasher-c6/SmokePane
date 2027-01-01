@@ -60,7 +60,7 @@ export default () => {
                 !error && <Spinner centered />
             ) : !data.ready && !data.records.length ? (
                 <section className={'panel grid w-full items-center gap-6 lg:grid-cols-2'}>
-                    <EmptyState icon={'Network'}>Subdomains are not set up yet.</EmptyState>
+                    <EmptyState icon={'Link2'}>Subdomains are not set up yet.</EmptyState>
                     <div className={'min-w-0 lg:px-6'}>
                         <h2 className={'mb-4'}>What an administrator needs to add</h2>
                         <ul className={'version-list'}>
@@ -108,7 +108,7 @@ export default () => {
                                             className={'btn btn-sm'}
                                             disabled={busy}
                                             onClick={() =>
-                                                ask({ title: `Delete ${r.name}.${r.domain}?`, confirm: 'Delete', danger: true, type: `${r.name}.${r.domain}` }).then(
+                                                ask({ title: `Delete ${r.name}.${r.domain}?`, confirm: 'Delete', danger: true }).then(
                                                     (ok) => ok && run(() => http.delete(`${url}/${r.id}`))
                                                 )
                                             }
@@ -119,7 +119,7 @@ export default () => {
                                 </li>
                             ))}
                         </ul>
-                        {!data.records.length && <EmptyState icon={'Network'}>No subdomain yet.</EmptyState>}
+                        {!data.records.length && <EmptyState icon={'Link2'}>No subdomain yet.</EmptyState>}
                     </section>
                     <section className={'panel min-w-0'}>
                         <h2 className={'mb-4'}>New subdomain</h2>

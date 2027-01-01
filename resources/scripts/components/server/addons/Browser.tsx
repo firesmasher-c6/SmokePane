@@ -1,3 +1,4 @@
+import { SearchBox } from './PageHead';
 import ask from '@/components/smokepane/dialog';
 import Spinner from '@/components/elements/Spinner';
 import EmptyState from '@/components/smokepane/EmptyState';
@@ -35,7 +36,7 @@ const picker = (load: () => Promise<Release[]>) => {
 interface Props {
     releases: (p: Project, source: string) => Promise<Release[]>;
     sources: Record<string, (query: string) => Promise<Project[]>>;
-    kind: 'plugin' | 'modpack';
+    kind: 'plugin' | 'mod' | 'modpack' | 'addon';
     install: (p: Project, build: Build, progress: (s: string) => void, version: string, key: string) => Promise<string>;
     installed: string[];
     uninstall: (key: string) => Promise<void>;
@@ -55,7 +56,7 @@ export default ({ sources, releases, install, installed, uninstall, kind }: Prop
     const Kind = kind === 'plugin' ? I.Puzzle : I.Package;
 
     const remove = (key: string, title: string) =>
-        ask({ title: `Uninstall ${title}?`, confirm: 'Uninstall', danger: true, type: title }).then((ok) => {
+        ask({ title: `Uninstall ${title}?`, confirm: 'Uninstall', danger: true }).then((ok) => {
             if (!ok) return;
             setFailed('');
             setRemoving(key);
@@ -82,13 +83,14 @@ export default ({ sources, releases, install, installed, uninstall, kind }: Prop
     return (
         <>
             <div className={'mb-4 flex flex-wrap items-center gap-3'}>
-                {Object.keys(sources).length > 1 &&
-                    Object.keys(sources).map((s) => (
+                {Object.keys(sources).map((s) => (
                         <button key={s} type={'button'} className={'filter-chip'} aria-pressed={source === s} onClick={() => setSource(s)}>
                             {s}
                         </button>
-                    ))}
-                <input aria-label={'Search'} placeholder={`Search ${source}`} value={query} onChange={(e) => setQuery(e.target.value)} className={'max-w-xs'} />
+                ))}
+                <div className={'w-full sm:w-72'}>
+                    <SearchBox value={query} label={`Search ${source}`} onChange={setQuery} />
+                </div>
             </div>
             {failed && <p role={'alert'}>Uninstall failed: {failed}</p>}
             {error ? (
@@ -153,7 +155,11 @@ export default ({ sources, releases, install, installed, uninstall, kind }: Prop
                         <p>
                             {kind === 'plugin'
                                 ? `Download this plugin from ${source} into /plugins.`
-                                : 'Install this modpack? Files with the same names are overwritten, so back up first.'}
+                                : kind === 'mod'
+                                ? `Download this mod from ${source} into /mods.`
+                                : kind === 'modpack'
+                                ? 'Install this modpack? Files with the same names are overwritten, so back up first.'
+                                : 'Install this addon on the current world? Back it up first.'}
                         </p>
                     }
                     picker={releaseList!}

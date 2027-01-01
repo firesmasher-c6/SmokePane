@@ -14,11 +14,11 @@
 <style>
     .ap { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
     @media (min-width: 1100px) { .ap { grid-template-columns: minmax(0, 1fr) 340px; } .ap-preview { position: sticky; top: 16px; } }
-    .ap-sec { border: 1px solid rgb(255 255 255 / .1); border-radius: 12px; margin-bottom: 10px; }
+    .ap-sec { border: 1px solid rgb(255 255 255 / .1); border-radius: 12px; margin-bottom: 10px; background: rgb(17 17 19 / .88); }
     .ap-sec > summary { display: list-item; cursor: pointer; padding: 12px 16px; font-size: 16px; font-weight: 600; }
     .ap-body { padding: 4px 16px 16px; }
     .ap-body .ap-grid:last-child { margin-bottom: 0; }
-    .ap-save { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 8px; padding: 12px 0; background: rgb(17 17 19); }
+    .ap-save { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 16px; background: rgb(17 17 19); border: 1px solid rgb(255 255 255 / .1); border-radius: 12px; }
     .ap-guide { margin-bottom: 0; }
     .ap-guide summary { display: list-item; cursor: pointer; padding: 6px 0; font-weight: 600; }
     .ap-guide pre { margin: 6px 0; max-height: none; white-space: pre-wrap; }
@@ -27,6 +27,9 @@
     .ap-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 20px; }
     .ap-grid label { display: grid; gap: 6px; }
     .ap input[type=color] { width: 100%; height: 44px; padding: 4px; background: transparent; border: 1px solid rgb(255 255 255 / .15); border-radius: 10px; cursor: pointer; }
+    .ap input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+    .ap input[type=color]::-webkit-color-swatch { border: 0; border-radius: 6px; }
+    .ap input[type=color]::-moz-color-swatch { border: 0; border-radius: 6px; }
     .ap input[type=range] { width: 100%; min-height: 32px; }
     .ap-presets { display: flex; flex-wrap: wrap; gap: 8px; }
     .ap-mock { border: 1px solid rgb(255 255 255 / .12); border-radius: 16px; overflow: hidden; display: grid; grid-template-columns: 72px 1fr; min-height: 260px; background: var(--bg-p); color: var(--text-p); }

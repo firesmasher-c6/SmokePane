@@ -141,10 +141,6 @@ input[type=checkbox],input[type=radio]{accent-color:var(--bone)}
 .close{color:var(--bone);text-shadow:none}
 .tooltip-inner{background:#27272a;border-radius:8px}.tooltip.bottom .tooltip-arrow{border-bottom-color:#27272a}
 .modal-backdrop.in{opacity:.7}
-.sweet-alert{background:var(--panel)!important;border:1px solid var(--line-2);border-radius:var(--r-panel)!important}
-.sweet-alert h2,.sweet-alert p{color:var(--bone)!important}
-.sweet-alert button{border-radius:var(--r-ctl)!important}
-.sweet-alert input{background:rgb(0 0 0/.25)!important;color:var(--bone)!important;border-color:var(--line-2)!important}
 .ace_editor{border-radius:var(--r-row);border:1px solid var(--line)}
 .overlay{background:rgb(9 9 11/.7)!important;border-radius:var(--r-panel)!important}
 .main-footer{background:var(--bg)!important;border-color:var(--line)!important;color:var(--mute)!important;padding:20px 32px;font-size:12px}
@@ -216,7 +212,7 @@ body .wrapper .main-footer{flex:none}
 .select2-results .user-block .username a,.select2-results .user-block .description{color:var(--bone)!important}
 input:-webkit-autofill,select:-webkit-autofill,textarea:-webkit-autofill{-webkit-text-fill-color:var(--bone);-webkit-box-shadow:0 0 0 1000px #151518 inset!important;caret-color:var(--bone)}
 input,textarea{caret-color:var(--bone)}
-.small-box{overflow:hidden}.small-box>.small-box-footer{background:rgb(255 255 255/.06);color:var(--bone)}
+.small-box{overflow:hidden}.small-box h3{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:clamp(20px,2vw,28px)!important}.small-box>.small-box-footer{background:rgb(255 255 255/.06);color:var(--bone)}
 .small-box .icon{color:rgb(255 255 255/.1)}
 .wrapper .box .box{box-shadow:none;--r-panel:12px}
 
@@ -295,14 +291,6 @@ input[type='file']:disabled, input[type='file']:disabled::file-selector-button {
 .modal-header .close:hover,.modal-header .close:focus-visible{background:rgba(255,255,255,.09);opacity:1}
 .modal-body{padding:20px!important}
 .modal-footer{padding:14px 20px!important}
-.sweet-overlay{background:rgba(0,0,0,.65)!important}
-.sweet-alert{background:var(--panel)!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 32px 64px -24px rgba(0,0,0,.9)}
-.sweet-alert h2{color:var(--bone)!important;font-size:20px;line-height:1.4}
-.sweet-alert p{color:rgb(var(--sp-mute,161 161 170))!important}
-.sweet-alert button{border-radius:10px!important;box-shadow:none!important;font-size:14px!important;padding:10px 20px!important}
-.sweet-alert button.cancel{background:transparent!important;border:1px solid var(--line)!important;color:var(--bone)!important}
-.sweet-alert input{background:rgba(0,0,0,.35)!important;border:1px solid var(--line)!important;border-radius:10px!important;color:var(--bone)!important}
-.sweet-alert .sa-icon.sa-success .sa-fix,.sweet-alert .sa-icon.sa-success::before,.sweet-alert .sa-icon.sa-success::after{background:transparent!important}
 
 /* Footer: same as the client dashboard, inside the content so it shares its background */
 body .wrapper .content-wrapper{display:flex;flex-direction:column}
@@ -319,3 +307,19 @@ body .wrapper .content-wrapper>.main-footer{display:flex;flex-wrap:wrap;align-it
 /* Blur starts a new stacking layer, so the card in use must sit above its neighbours. */
 .wrapper .content .box:focus-within{position:relative;z-index:2}
 @media (prefers-reduced-transparency:reduce){.wrapper .content :is(.box,.small-box,.info-box,.nav-tabs-custom,.callout){background:var(--panel)!important}}
+
+/* SweetAlert popups match .sp-dialog (smokepane-dialog.js). */
+.sweet-overlay{background:rgba(0,0,0,.65)!important}
+.sweet-alert{top:50%!important;left:50%!important;width:min(440px,92vw)!important;max-height:90vh;overflow-y:auto;margin:0!important;translate:-50% -50%;padding:20px!important;text-align:left!important;font-family:inherit!important;background:rgb(var(--sp-surface,17 17 19))!important;color:rgb(var(--sp-text,250 250 250));border:1px solid rgba(255,255,255,.14);border-radius:calc(16px * var(--sp-radius,1))!important;box-shadow:none}
+.sweet-alert h2{margin:0 0 8px!important;padding:0;font-size:18px!important;line-height:1.4!important;text-align:left;color:inherit!important;overflow-wrap:anywhere}
+.sweet-alert p{margin:0!important;font-size:14px!important;font-weight:400;line-height:1.5!important;text-align:left!important;color:rgb(var(--sp-mute,161 161 170))!important;overflow-wrap:anywhere}
+.sweet-alert .sa-icon{zoom:.45;margin:0 0 24px!important}
+.sweet-alert .sa-icon.sa-success .sa-fix,.sweet-alert .sa-icon.sa-success::before,.sweet-alert .sa-icon.sa-success::after{background:transparent!important}
+.sweet-alert fieldset{margin:0}
+.sweet-alert input{height:40px!important;margin:14px 0 0!important;padding:0 12px!important;font-size:14px!important;box-shadow:none!important;background:rgba(0,0,0,.35)!important;border:1px solid rgba(255,255,255,.18)!important;border-radius:10px!important;color:inherit!important}
+.sweet-alert .sa-button-container{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.sweet-alert button{min-height:38px;margin:0!important;padding:0 16px!important;font-size:14px!important;font-weight:600!important;border-radius:10px!important;box-shadow:none!important}
+.sweet-alert button.cancel{background:transparent!important;border:1px solid rgba(255,255,255,.16)!important;color:inherit!important}
+.sweet-alert button.confirm{border:1px solid transparent!important;background:rgb(var(--sp-primary,250 250 250))!important;color:rgb(var(--sp-on-primary,9 9 11))!important}
+.sweet-alert:has(.sa-warning[style*="block"]) button.confirm{background:#dc2626!important;color:#fff!important}
+.sweet-alert button:focus-visible{outline:2px solid #e4e4e7;outline-offset:2px}

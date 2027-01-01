@@ -20,6 +20,7 @@ import copyFile from '@/api/server/files/copyFile';
 import chmodFiles from '@/api/server/files/chmodFiles';
 import saveFileContents from '@/api/server/files/saveFileContents';
 import getFileDownloadUrl from '@/api/server/files/getFileDownloadUrl';
+import { pull } from '@/components/server/addons/lib';
 import getFileUploadUrl from '@/api/server/files/getFileUploadUrl';
 import { httpErrorToHuman } from '@/api/http';
 import { encodePathSegments, hashToPath } from '@/helpers';
@@ -303,6 +304,14 @@ export default () => {
             submit: 'Create',
             run: (name) => run(() => (folder ? createDirectory(uuid, dir, name) : saveFileContents(uuid, join(dir, name), ''))),
         });
+    const askUrl = () =>
+        setAsk({
+            title: 'Upload from URL',
+            text: `The server downloads the file into ${dir}.`,
+            label: 'Link, starting with http or https',
+            submit: 'Upload',
+            run: (url) => run(() => pull(uuid, url, dir, '')),
+        });
     const askRename = (name: string) =>
         setAsk({
             title: 'Rename',
@@ -324,7 +333,7 @@ export default () => {
         confirmDialog({
             title: `Delete ${list.length === 1 ? list[0] : `${list.length} items`}?`,
             message: config.bin
-                ? 'Deleted items can be recovered from the trash bin for 3 days, if this node supports it.'
+                ? `Deleted items can be recovered from the trash bin for ${config.bin_days} ${config.bin_days === 1 ? 'day' : 'days'}, if this node supports it. Some file types are deleted at once.`
                 : 'This cannot be undone. Folders are deleted with everything inside them.',
             confirm: 'Delete',
             danger: true,
@@ -435,6 +444,7 @@ export default () => {
                   canCreate && { label: 'New folder', icon: faFolderPlus, run: () => askNew(true) },
                   canCreate && { label: 'Upload files', icon: faUpload, run: () => picker.current?.click() },
                   canCreate && { label: 'Upload folder', icon: faFolderOpen, run: () => folderPicker.current?.click() },
+                  canCreate && { label: 'Upload from URL', icon: faLink, run: askUrl },
                   'sep',
                   canUpdate && pasteItem,
                   { label: 'Select all', icon: faCheck, hint: 'Ctrl+A', run: () => setSel(names) },
@@ -499,6 +509,7 @@ export default () => {
 
     return (
         <ServerContentBlock title={'File Manager'} showFlashKey={'files'}>
+            <h1 className={'mb-8 break-words'}>File Manager</h1>
             {error && <p role={'alert'}>{error}</p>}
             <div
                 className={'fm'}
@@ -544,6 +555,7 @@ export default () => {
                                 {tool('New folder', faFolderPlus, () => askNew(true))}
                                 {tool('Upload', faUpload, () => picker.current?.click())}
                                 {tool('Upload folder', faFolderOpen, () => folderPicker.current?.click())}
+                                {tool('Upload from URL', faLink, askUrl)}
                             </>
                         )}
                         {config.bin && (

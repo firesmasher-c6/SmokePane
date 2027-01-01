@@ -161,7 +161,7 @@ class Subdomains
         ];
     }
 
-    /** Repoints records after a server's primary port changed. */
+    /** Repoints records after a server's address or port changed. */
     public static function resync(): void
     {
         $token = self::config()['token'];
@@ -170,15 +170,23 @@ class Subdomains
         }
         foreach (DB::table(self::TABLE)->get() as $row) {
             $server = Server::query()->find($row->server_id);
-            if (!$server || !$server->allocation || (int) $server->allocation->port === (int) $row->port) {
+            if (!$server || !$server->allocation) {
                 continue;
             }
             rescue(function () use ($token, $row, $server) {
+                // Covers port, IP and node changes. An empty cache only causes one repeat update.
+                $records = self::records($server, $row->name, $row->domain);
+                $key = "smokepane-subdomain-records:$row->id";
+                $hash = sha1(json_encode($records));
+                if (Cache::get($key) === $hash) {
+                    return;
+                }
                 $ids = json_decode($row->records, true);
-                foreach (self::records($server, $row->name, $row->domain) as $i => $record) {
+                foreach ($records as $i => $record) {
                     self::api($token, 'put', "zones/{$row->zone}/dns_records/{$ids[$i]}", $record);
                 }
                 DB::table(self::TABLE)->where('id', $row->id)->update(['port' => $server->allocation->port]);
+                Cache::forever($key, $hash);
             });
         }
     }

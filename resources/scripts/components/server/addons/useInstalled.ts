@@ -4,7 +4,7 @@ import { write } from './lib';
 
 // What this page installed, kept with the server's files so it survives reloads and other browsers.
 const RECORD = '.smokepane-addons.json';
-type Section = 'plugins' | 'modpacks';
+type Section = 'plugins' | 'mods' | 'modpacks';
 type Record_ = { [section: string]: { [key: string]: string[] } };
 
 const split = (path: string) => {

@@ -13,6 +13,9 @@ use Pterodactyl\Http\Controllers\Controller;
 use Prologue\Alerts\AlertsMessageBag;
 use Pterodactyl\Services\Smokepane\Sso;
 use Pterodactyl\Services\Smokepane\Roles;
+use Pterodactyl\Models\Node;
+use Pterodactyl\Services\Smokepane\ReverseProxy;
+use Pterodactyl\Services\Smokepane\CurseForge;
 use Pterodactyl\Services\Smokepane\PhpMyAdmin;
 use Pterodactyl\Services\Smokepane\Turnstile;
 use Pterodactyl\Services\Smokepane\Subdomains;
@@ -20,7 +23,7 @@ use Pterodactyl\Exceptions\DisplayException;
 
 class SmokepaneController extends Controller
 {
-    public const VERSION = '1.5.0';
+    public const VERSION = '1.6.0';
 
     public const BUILTIN = ['Paper', 'Folia', 'Velocity', 'Purpur', 'Vanilla', 'Snapshot', 'Fabric',
         'Leaf', 'DivineMC', 'Canvas', 'Leaves', 'Pufferfish', 'ASPaper', 'Mohist', 'Arclight', 'Sponge', 'BungeeCord', 'Waterfall'];
@@ -39,7 +42,7 @@ class SmokepaneController extends Controller
         $file = public_path('smokepane/addons.json');
         $saved = \Pterodactyl\Services\Smokepane\JsonFile::read($file);
 
-        $defaults = ['plugins' => true, 'modpacks' => true, 'versions' => true, 'off' => [], 'custom' => [], 'logo' => '', 'splitter' => false, 'split' => [], 'startup' => false, 'startupnests' => [], 'startupeggs' => [], 'eggchange' => true, 'importer' => false, 'subdomains' => false, 'players' => true, 'bin' => true, 'wiper' => true];
+        $defaults = ['mods' => true, 'plugins' => true, 'modpacks' => true, 'versions' => true, 'off' => [], 'custom' => [], 'logo' => '', 'splitter' => false, 'split' => [], 'startup' => false, 'startupnests' => [], 'startupeggs' => [], 'eggchange' => true, 'importer' => false, 'subdomains' => false, 'players' => true, 'bin' => true, 'bin_days' => 3, 'bin_skip' => '', 'import_ports' => '22, 222, 2022, 2222, 8022', 'wiper' => true, 'addons' => true, 'spigot' => true, 'curseforge' => false, 'proxies' => false, 'registration' => false, 'signup_url' => '', 'lowres' => ['enabled' => false, 'memory' => 95, 'disk' => 90, 'cpu' => 0, 'title' => '', 'message' => '']];
         $config = array_merge($defaults, is_array($saved) ? $saved : []);
         foreach (['off', 'custom', 'split', 'startupnests', 'startupeggs'] as $key) {
             $config[$key] = is_array($config[$key]) ? $config[$key] : [];
@@ -48,6 +51,14 @@ class SmokepaneController extends Controller
         $config['logo'] = is_string($config['logo']) ? $config['logo'] : '';
 
         return $config;
+    }
+
+    /** SFTP ports the importer may connect to. */
+    public static function importPorts(): array
+    {
+        preg_match_all('/\d+/', (string) self::config()['import_ports'], $found);
+
+        return array_values(array_unique(array_filter(array_map('intval', $found[0]), fn ($port) => $port > 0 && $port < 65536))) ?: [22];
     }
 
     /** Whether this server's startup command may be edited. With no nests or eggs picked, all of them may. */
@@ -65,7 +76,7 @@ class SmokepaneController extends Controller
             || in_array((int) $server->egg_id, $config['startupeggs'], true);
     }
 
-    public const INSTALLERS = ['plugins' => 'Plugin Installer', 'modpacks' => 'Modpack Installer', 'versions' => 'Version Changer', 'addons' => 'Bedrock Addon Installer'];
+    public const INSTALLERS = ['plugins' => 'Plugin Installer', 'mods' => 'Mod Installer', 'modpacks' => 'Modpack Installer', 'versions' => 'Version Changer', 'addons' => 'Bedrock Addon Installer'];
 
     /** Nests and eggs each installer appears on. Until saved, the Java installers use the Minecraft nest. */
     public static function targets(): array
@@ -93,7 +104,7 @@ class SmokepaneController extends Controller
     public function index()
     {
         return view('admin.smokepane', [
-            'config' => self::config(), 'nests' => Nest::query()->with('eggs')->orderBy('name')->get(), 'builtin' => self::BUILTIN, 'providers' => Sso::PROVIDERS, 'sso' => Sso::all(), 'turnstile' => Turnstile::config(), 'subdomains' => Subdomains::config(),
+            'config' => self::config(), 'nests' => Nest::query()->with('eggs')->orderBy('name')->get(), 'builtin' => self::BUILTIN, 'providers' => Sso::PROVIDERS, 'sso' => Sso::all(), 'turnstile' => Turnstile::config(), 'subdomains' => Subdomains::config(), 'curseforge' => CurseForge::config(), 'proxy' => ReverseProxy::config(), 'proxyNodes' => Node::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -146,8 +157,17 @@ class SmokepaneController extends Controller
     public function update(Request $request, AlertsMessageBag $alert)
     {
         $request->validate([
+            'bin_days' => 'required|integer|between:1,90',
+            'bin_skip' => 'nullable|string|max:2000',
+            'lowres.memory' => 'required|integer|between:0,100',
+            'lowres.disk' => 'required|integer|between:0,100',
+            'lowres.cpu' => 'required|integer|between:0,100',
+            'lowres.title' => 'nullable|string|max:80',
+            'lowres.message' => 'nullable|string|max:500',
+            'import_ports' => ['required', 'string', 'max:300', 'regex:/^[\d\s,]+$/'],
             'logo_file' => 'nullable|file|mimes:png,jpg,jpeg,webp,gif|max:1024',
             'sso' => 'nullable|array',
+            'signup_url' => ['nullable', 'url', 'regex:~^https?://~i', 'max:255'],
             'pma_url' => ['nullable', 'required_if:pma_enabled,1', 'url', 'regex:~^https?://~i', 'max:255'],
             'subdomains.token' => 'nullable|string|max:200',
             'subdomains.domains' => 'nullable|string|max:2000',
@@ -164,6 +184,20 @@ class SmokepaneController extends Controller
             'sso.oidc.token' => 'nullable|url|starts_with:https://|max:500',
             'sso.oidc.userinfo' => 'nullable|url|starts_with:https://|max:500',
             'software' => 'nullable|array|max:100',
+            'proxy' => 'nullable|array',
+            'proxy.limit' => 'nullable|integer|between:0,100',
+            'proxy.lifetime' => 'nullable|integer|between:0,168',
+            'proxy.token' => 'nullable|string|max:200',
+            'proxy.domains' => 'nullable|string|max:2000',
+            'proxy.nodes.*.url' => 'nullable|url|max:200',
+            'proxy.nodes.*.token' => 'nullable|string|min:32|max:200',
+            'proxy.nodes.*.ip' => 'nullable|ipv4',
+            'proxy.nodes.*.cert' => 'nullable|string|max:5000',
+            'curseforge' => 'nullable|array',
+            'curseforge.key' => 'nullable|string|max:200',
+            'curseforge.sort' => ['nullable', Rule::in(array_keys(CurseForge::SORTS))],
+            'curseforge.*_game' => 'nullable|integer|min:1',
+            'curseforge.*_class' => 'nullable|integer|min:1',
             'targets' => 'nullable|array',
             'targets.*.nests.*' => 'integer|exists:nests,id',
             'targets.*.eggs.*' => 'integer|exists:eggs,id',
@@ -196,11 +230,23 @@ class SmokepaneController extends Controller
         } catch (DisplayException $e) {
             throw ValidationException::withMessages(['subdomains.domains' => $e->getMessage()]);
         }
+        try {
+            $proxies = (bool) ReverseProxy::save((array) $request->input('proxy', []));
+        } catch (DisplayException $e) {
+            throw ValidationException::withMessages(['proxy.domains' => $e->getMessage()]);
+        }
         $turnstile = Turnstile::save((array) $request->input('turnstile', []));
+
+        $forge = CurseForge::save((array) $request->input('curseforge', []), $request->boolean('curseforge_forget'));
 
         File::ensureDirectoryExists(public_path('smokepane'));
         \Pterodactyl\Services\Smokepane\JsonFile::write(public_path('smokepane/addons.json'), json_encode(array_merge(self::config(), [
             'plugins' => $request->boolean('plugins'),
+            'addons' => $request->boolean('addons'),
+            'spigot' => $request->boolean('spigot'),
+            'curseforge' => $forge,
+            'proxies' => $proxies,
+            'mods' => $request->boolean('mods'),
             'modpacks' => $request->boolean('modpacks'),
             'versions' => $request->boolean('versions'),
             'off' => array_values(array_diff(self::BUILTIN, (array) $request->input('on', []))),
@@ -216,10 +262,23 @@ class SmokepaneController extends Controller
             'logo' => $logo,
             'sso' => $buttons,
             'turnstile' => $turnstile,
+            'registration' => $request->boolean('registration'),
+            'signup_url' => (string) $request->input('signup_url'),
             'importer' => $request->boolean('importer'),
             'players' => $request->boolean('players'),
             'bin' => $request->boolean('bin'),
+            'import_ports' => (string) $request->input('import_ports'),
+            'bin_days' => (int) $request->input('bin_days'),
+            'bin_skip' => (string) $request->input('bin_skip'),
             'wiper' => $request->boolean('wiper'),
+            'lowres' => [
+                'enabled' => $request->boolean('lowres.enabled'),
+                'memory' => (int) $request->input('lowres.memory'),
+                'disk' => (int) $request->input('lowres.disk'),
+                'cpu' => (int) $request->input('lowres.cpu'),
+                'title' => (string) $request->input('lowres.title'),
+                'message' => (string) $request->input('lowres.message'),
+            ],
             'subdomains' => Subdomains::config()['enabled'],
         ])));
         // The sign-on secret unlocks database logins, so only super admins may change these.

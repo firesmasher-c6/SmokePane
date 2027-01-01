@@ -17,6 +17,10 @@
     .an-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
     .an .an-foot label { display: flex; align-items: center; gap: 8px; }
     .an-foot input { margin: 0; }
+    .an-nodes { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0; padding: 0; border: 0; }
+    .an-nodes legend { margin: 0 0 8px; padding: 0; border: 0; font-size: 14px; font-weight: 700; color: inherit; }
+    .an .an-nodes label { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+    .an-nodes input { margin: 0; }
     .an-foot button { margin-left: auto; }
     .an-save { display: flex; justify-content: space-between; gap: 12px; }
 </style>
@@ -40,9 +44,9 @@
     <script>
         (function () {
             var list = document.getElementById('an-list'), next = 1000;
-            function toggle(card) { card.querySelector('[data-hours]').hidden = card.querySelector('[data-mode]').value !== 'snooze'; }
+            function toggle(card) { card.querySelector('[data-hours]').hidden = card.querySelector('[data-mode]').value !== 'snooze'; card.querySelector('[data-color]').hidden = card.querySelector('[name$="[type]"]').value !== 'custom'; }
             list.querySelectorAll('.an-card').forEach(toggle);
-            list.addEventListener('change', function (e) { if (e.target.matches('[data-mode]')) toggle(e.target.closest('.an-card')); });
+            list.addEventListener('change', function (e) { if (e.target.matches('[data-mode], [name$="[type]"]')) toggle(e.target.closest('.an-card')); });
             list.addEventListener('click', function (e) { if (e.target.closest('[data-delete]')) e.target.closest('.an-card').remove(); });
             document.getElementById('an-add').addEventListener('click', function () {
                 list.insertAdjacentHTML('beforeend', document.getElementById('an-template').innerHTML.split('__I__').join(next++));

@@ -8,7 +8,7 @@ use Pterodactyl\Services\Smokepane\RecycleBin;
 class SmokepaneBinCommand extends Command
 {
     protected $signature = 'smokepane:bin-clean';
-    protected $description = 'Permanently delete recycle bin entries older than three days';
+    protected $description = 'Permanently delete recycle bin entries older than the configured retention';
 
     public function handle(RecycleBin $bin): int
     {

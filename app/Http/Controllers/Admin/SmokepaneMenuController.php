@@ -9,7 +9,7 @@ use Pterodactyl\Http\Controllers\Controller;
 
 class SmokepaneMenuController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $data = ['sidebars' => [], 'footer' => Menu::config()['footer']];
         $names = [];
@@ -20,7 +20,11 @@ class SmokepaneMenuController extends Controller
             $defaults[$key] = Menu::defaults($key);
         }
 
-        return view('admin.smokepane-menu', ['data' => $data, 'names' => $names, 'defaults' => $defaults]);
+        $addons = SmokepaneController::config();
+        $off = array_values(array_filter(array_keys($names['server']), fn ($key) => ($addons[strtolower($key)] ?? null) === false));
+        $servers = $request->user()->accessibleServers()->limit(12)->get()->pluck('name')->values()->all();
+
+        return view('admin.smokepane-menu', ['data' => $data, 'names' => $names, 'defaults' => $defaults, 'off' => $off, 'servers' => $servers]);
     }
 
     public function update(Request $request, AlertsMessageBag $alert)

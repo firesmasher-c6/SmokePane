@@ -6,6 +6,8 @@ import { Build } from './InstallModal';
 import { modrinth } from './sources';
 import useInstalled from './useInstalled';
 import { get, mkdir, MR, pull } from './lib';
+import useConfig from '@/components/smokepane/config';
+import { curseforge, spigot, spigotDownload, spigotReleases } from './catalog';
 
 const HANGAR = 'https://hangar.papermc.io/api/v1';
 
@@ -17,6 +19,8 @@ const hangar = async (query: string): Promise<Project[]> => {
 export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const { installed, add, uninstall } = useInstalled(uuid, 'plugins');
+    const config = useConfig();
+    const forge = curseforge(uuid, 'plugins');
     const releases = async (p: Project, source: string): Promise<Release[]> => {
         if (source === 'Modrinth') {
             const loaders = encodeURIComponent('["paper","purpur","spigot","bukkit","folia"]');
@@ -26,6 +30,8 @@ export default () => {
                 return { games: v.game_versions, label: v.version_number, value: { url: file?.url, name: file?.filename } };
             });
         }
+        if (source === 'CurseForge') return forge.releases(p);
+        if (source === 'Spigot') return spigotReleases(p);
         const list = await get(`${HANGAR}/projects/${p.id}/versions?limit=25&platform=PAPER`);
         return list.result.map((v: any) => {
             const file = v.downloads.PAPER;
@@ -38,7 +44,14 @@ export default () => {
     };
 
     const install = async (p: Project, build: Build, _: (s: string) => void, __: string, key: string) => {
-        const { url, name, external } = build.value;
+        let { url, name, external } = build.value;
+        if (build.value.project) ({ url, name } = await forge.download(build.value.project, build.value.id));
+        if (build.value.spigot) {
+            const { spigot: id, version, type } = build.value;
+            if (type !== '.jar') throw new Error(`${p.title} is not a single .jar file. Get it from SpigotMC.`);
+            url = await spigotDownload(uuid, id);
+            name = `${`${p.title.split(/[^a-z0-9 ]/i)[0].trim() || id}-${version}`.replace(/[^a-z0-9._-]+/gi, '_')}.jar`;
+        }
         if (external) throw new Error(`${p.title} is downloaded from an external site: ${external}`);
         if (!url || !name) throw new Error(`${p.title} ${build.label} has no download.`);
         await mkdir(uuid, 'plugins');
@@ -49,7 +62,12 @@ export default () => {
 
     return (
         <ServerContentBlock title={'Plugins'}>
-            <Browser kind={'plugin'} sources={{ Modrinth: modrinth('plugin'), Hangar: hangar }} releases={releases} install={install} installed={installed} uninstall={uninstall} />
+            <Browser kind={'plugin'} sources={{
+                    Modrinth: modrinth('plugin'),
+                    Hangar: hangar,
+                    ...(config?.curseforge ? { CurseForge: forge.search } : {}),
+                    ...(config?.spigot ? { Spigot: spigot } : {}),
+                }} releases={releases} install={install} installed={installed} uninstall={uninstall} />
         </ServerContentBlock>
     );
 };

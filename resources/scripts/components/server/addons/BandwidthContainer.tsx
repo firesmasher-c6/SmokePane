@@ -66,7 +66,7 @@ export default () => {
         <ServerContentBlock title={'Bandwidth'}>
             <section className={'panel w-full space-y-5'}>
                 <div className={'flex flex-wrap items-center justify-between gap-3'}>
-                    <h2>Bandwidth</h2>
+                    <p className={'text-sm text-mute'}>Network traffic for this server.</p>
                     <div className={'flex gap-2'}>
                         {ranges.map((r) => (
                             <button key={r.name} type={'button'} className={`btn btn-sm ${r === range ? 'btn-primary' : ''}`} aria-pressed={r === range} onClick={() => setRange(r)}>

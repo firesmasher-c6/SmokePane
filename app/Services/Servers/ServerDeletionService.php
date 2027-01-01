@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Database\ConnectionInterface;
 use Pterodactyl\Services\Smokepane\SplitService;
 use Pterodactyl\Services\Smokepane\Subdomains;
+use Pterodactyl\Services\Smokepane\ReverseProxy;
 use Pterodactyl\Repositories\Wings\DaemonServerRepository;
 use Pterodactyl\Services\Databases\DatabaseManagementService;
 use Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException;
@@ -44,6 +45,17 @@ class ServerDeletionService
      */
     public function handle(Server $server): void
     {
+        // Make sure the daemon answers before any split is destroyed.
+        if (!$this->force && SplitService::children($server)->isNotEmpty()) {
+            try {
+                $this->daemonServerRepository->setServer($server)->getDetails();
+            } catch (DaemonConnectionException $exception) {
+                if ($exception->getStatusCode() !== Response::HTTP_NOT_FOUND) {
+                    throw $exception;
+                }
+            }
+        }
+
         // Splits are paid for by their main server, so they go with it.
         foreach (SplitService::children($server) as $child) {
             $this->handle($child);
@@ -90,8 +102,11 @@ class ServerDeletionService
 
 
             SplitService::refund($server);
-            Subdomains::purge($server);
             $server->delete();
         });
+
+        // Outside the transaction: these call other hosts. Rows that fail are retried by the scheduler.
+        Subdomains::purge($server);
+        ReverseProxy::purge($server);
     }
 }

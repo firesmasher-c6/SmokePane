@@ -56,6 +56,12 @@ class Wiper
         return $user && collect(self::needs($actions))->every(fn ($permission) => $user->can($permission, $server));
     }
 
+    /** Closes a run whose worker died, moving the schedule on so it does not start over at once. */
+    public function interrupted(object $wipe): void
+    {
+        $this->finish($wipe, 'Failed: the run was interrupted.');
+    }
+
     public function advance(object $wipe): void
     {
         $server = Server::query()->find($wipe->server_id);
@@ -166,7 +172,7 @@ class Wiper
 
                     return;
                 }
-                if (!DB::table('smokepane_wipes')->where('id', $wipe->id)->where('step', 'finish')->update(['step' => 'busy'])) {
+                if (!DB::table('smokepane_wipes')->where('id', $wipe->id)->where('step', 'finish')->update(['step' => 'busy', 'step_at' => time()])) {
                     return;
                 }
                 if (!$this->permitted($wipe, $server, $actions)) {

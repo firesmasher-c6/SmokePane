@@ -21,6 +21,8 @@ fi
 if [ "$PURGE" = "--purge" ]; then
     # Newest first.
     for m in \
+        2027_01_09_000000_create_smokepane_proxies_table \
+        2027_01_08_000000_create_smokepane_import_profiles_table \
         2027_01_07_000000_add_smokepane_fix_columns \
         2027_01_06_000000_create_smokepane_wipes_table \
         2027_01_05_000000_create_smokepane_bin_table \

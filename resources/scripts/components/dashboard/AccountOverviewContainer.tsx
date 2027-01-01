@@ -23,6 +23,7 @@ export default () => {
                 <header className={'acct-head'}>
                     <span className={'acct-avatar'} aria-hidden>
                         {user.username.slice(0, 1)}
+                        <img src={'/api/client/smokepane/avatar'} alt={''} onError={(e) => (e.currentTarget.style.display = 'none')} />
                     </span>
                     <div className={'acct-who'}>
                         <h1>{user.username}</h1>

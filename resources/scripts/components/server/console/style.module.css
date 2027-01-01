@@ -55,9 +55,9 @@
 
 .chart_container {
     @apply relative pt-2;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.022));
+    background: rgb(var(--sp-surface, 17 17 19) / 0.92);
     border: 1px solid rgb(255 255 255 / 0.09);
-    border-radius: 24px;
+    border-radius: calc(12px * var(--sp-radius, 1));
     overflow: hidden;
     padding-bottom: 0.5rem;
 }

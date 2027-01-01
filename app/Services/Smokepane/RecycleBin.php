@@ -20,14 +20,31 @@ class RecycleBin
 {
     public const FOLDER = '.smokepane-bin';
 
-    public const DAYS = 3;
-
     private const TABLE = 'smokepane_bin';
 
     public static function enabled(): bool
     {
         // Without the table a deleted file could not be listed or restored.
         return (SmokepaneController::config()['bin'] ?? true) && Schema::hasTable(self::TABLE);
+    }
+
+    public static function days(): int
+    {
+        return max(1, min(90, (int) (SmokepaneController::config()['bin_days'] ?? 3)));
+    }
+
+    /** Whether a path matches one of the admin's delete-at-once patterns, by name or from the server root. */
+    public static function skipped(string $path): bool
+    {
+        $path = trim($path, '/');
+        foreach (preg_split('/\R/', (string) (SmokepaneController::config()['bin_skip'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) as $pattern) {
+            $pattern = trim(trim($pattern), '/');
+            if ($pattern !== '' && fnmatch($pattern, str_contains($pattern, '/') ? $path : basename($path))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Added whether or not the add-on is on, so what is already binned stays hidden. */
@@ -96,7 +113,7 @@ class RecycleBin
             foreach (self::entries($row->paths) as $i => $entry) {
                 $items[] = [
                     'id' => "$row->folder:$i", 'path' => $entry['from'],
-                    'deleted' => $deleted->toIso8601String(), 'expires' => $deleted->copy()->addDays(self::DAYS)->toIso8601String(),
+                    'deleted' => $deleted->toIso8601String(), 'expires' => $deleted->copy()->addDays(self::days())->toIso8601String(),
                 ];
             }
         }
@@ -161,7 +178,7 @@ class RecycleBin
 
     public function clean(): void
     {
-        $old = DB::table(self::TABLE)->where('created_at', '<', Carbon::now()->subDays(self::DAYS))->orderBy('id')->get();
+        $old = DB::table(self::TABLE)->where('created_at', '<', Carbon::now()->subDays(self::days()))->orderBy('id')->get();
         foreach ($old->groupBy('server_id') as $serverId => $rows) {
             $server = Server::query()->find($serverId);
             try {

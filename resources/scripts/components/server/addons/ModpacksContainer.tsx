@@ -6,9 +6,11 @@ import { Build } from './InstallModal';
 import { modrinth } from './sources';
 import useInstalled from './useInstalled';
 import { get, mkdir, MR, pull, unzip, upload, Upload, verify, verifyOnNode } from './lib';
+import http from '@/api/http';
+import useConfig from '@/components/smokepane/config';
+import { curseforge } from './catalog';
 
-const sources = { Modrinth: modrinth('modpack') };
-const releases = async (p: Project): Promise<Release[]> =>
+const modrinthReleases = async (p: Project): Promise<Release[]> =>
     (await get(`${MR}/project/${p.id}/version`)).map((v: any) => ({
         games: v.game_versions,
         label: v.version_number,
@@ -23,9 +25,32 @@ export default () => {
     const status = ServerContext.useStoreState((state) => state.status.value);
 
     const { installed, add, uninstall } = useInstalled(uuid, 'modpacks');
+    const config = useConfig();
+    const forge = curseforge(uuid, 'modpacks');
+    const sources = { Modrinth: modrinth('modpack'), ...(config?.curseforge ? { CurseForge: forge.search } : {}) };
+    const releases = (p: Project, source: string) => (source === 'CurseForge' ? forge.releases(p) : modrinthReleases(p));
+
+    // CurseForge packs are installed from the author's server pack, unpacked on the node.
+    const serverPack = async (p: Project, build: Build, progress: (s: string) => void, key: string) => {
+        if (!build.value.serverPack) throw new Error(`${p.title} ${build.label} has no server pack. Pick another file.`);
+        const files = `/api/client/servers/${uuid}/files`;
+        const top = async (): Promise<string[]> =>
+            (await http.get(`${files}/list`, { params: { directory: '/' } })).data.data.map((f: any) => f.attributes.name);
+        const before = await top();
+        const { url, name } = await forge.download(build.value.project, build.value.serverPack);
+        progress('Downloading the server pack…');
+        await pull(uuid, url, '/', name);
+        progress('Unpacking…');
+        await http.post(`${files}/decompress`, { root: '/', file: name }, { timeout: 0 });
+        await http.post(`${files}/delete`, { root: '/', files: [name] });
+        await add(key, (await top()).filter((f) => !before.includes(f)));
+        return `Installed ${p.title}. Check the startup jar, then start the server.`;
+    };
 
     const install = async (p: Project, build: Build, progress: (s: string) => void, _: string, key: string) => {
         if (status && status !== 'offline') throw new Error('Stop the server before installing a modpack.');
+
+        if (build.value?.project) return serverPack(p, build, progress, key);
 
         const pack = build.value;
         if (!pack) throw new Error('This modpack has no files.');

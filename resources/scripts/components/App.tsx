@@ -1,3 +1,4 @@
+import '@/components/smokepane/select.js';
 import React, { lazy } from 'react';
 import { hot } from 'react-hot-loader/root';
 import { Route, Router, Switch } from 'react-router-dom';
@@ -49,7 +50,7 @@ privacy.src = '/themes/pterodactyl/js/smokepane-privacy.js?v=2';
 document.head.appendChild(privacy);
 
 const popups = document.createElement('script');
-popups.src = '/themes/pterodactyl/js/smokepane-dialog.js?v=1';
+popups.src = '/themes/pterodactyl/js/smokepane-dialog.js?v=3';
 document.head.appendChild(popups);
 
 const App = () => {

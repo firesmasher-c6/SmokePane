@@ -8,6 +8,7 @@ import { rawDataToServerObject, Server } from '@/api/server/getServer';
 import getServerResourceUsage, { ServerStats } from '@/api/server/getServerResourceUsage';
 import http from '@/api/http';
 import { useActivityLogs } from '@/api/account/activity';
+import OwnershipFilter, { Ownership } from '@/components/dashboard/OwnershipFilter';
 import ServerRow, { SplitRow, stateOf } from '@/components/dashboard/ServerRow';
 import { useTranslation } from 'react-i18next';
 import PageContentBlock from '@/components/elements/PageContentBlock';
@@ -42,6 +43,8 @@ export default () => {
     const [view, setView] = usePersistedState<'grid' | 'list'>(`${uuid}:fl_view`, 'grid');
     const [query, setQuery] = useState('');
     const [filter, setFilter] = useState<Filter>('all');
+    const [ownership, setOwnership] = usePersistedState<Ownership>(`${uuid}:fl_ownership`, 'all');
+    const scope: Ownership = ownership || 'all';
     const [stats, setStats] = useState<Record<string, ServerStats>>({});
     const [pins, setPins] = usePersistedState<string[]>(`${uuid}:pinned_servers`, []);
     const pinned = new Set(pins || []);
@@ -88,14 +91,20 @@ export default () => {
         if (!error) clearFlashes('dashboard');
     }, [error]);
 
-    const kinds = all.map((s) => kind(stateOf(s, stats[s.uuid])));
-    const count = (f: Filter) => (f === 'all' ? all.length : kinds.filter((k) => k === f).length);
+    const inScope = (owner: boolean, value: Ownership = scope) => value === 'all' || owner === (value === 'own');
+    const scoped = (servers || []).filter((e) => inScope(e.owner)).map((e) => e.server);
+    const kinds = scoped.map((s) => kind(stateOf(s, stats[s.uuid])));
+    const count = (f: Filter) => (f === 'all' ? scoped.length : kinds.filter((k) => k === f).length);
+    const countOwned = (value: Ownership) => (servers || []).filter((e) => inScope(e.owner, value)).length;
+    const running = all.filter((s) => kind(stateOf(s, stats[s.uuid])) === 'running').length;
     const total = all.length;
 
     const visible = new Set(all.map((s) => s.uuid));
-    const parentOf = (s: Server) => (parents && visible.has(parents[s.uuid]) ? parents[s.uuid] : undefined);
+    const parentOf = (s: Server) => (parents && parents[s.uuid] !== s.uuid && visible.has(parents[s.uuid]) ? parents[s.uuid] : undefined);
     const term = query.trim().toLowerCase();
-    const matches = (s: Server) => s.name.toLowerCase().includes(term) && (filter === 'all' || kind(stateOf(s, stats[s.uuid])) === filter);
+    const owned = new Set((servers || []).filter((e) => e.owner).map((e) => e.server.uuid));
+    const matches = (s: Server) =>
+        inScope(owned.has(s.uuid)) && s.name.toLowerCase().includes(term) && (filter === 'all' || kind(stateOf(s, stats[s.uuid])) === filter);
     // Own servers always come first; splits are listed under their main server.
     const shown = (servers || [])
         .filter((e) => !parentOf(e.server))
@@ -130,7 +139,7 @@ export default () => {
                 <div className={'min-w-0'}>
                     <h1 className={'break-words'}>Dashboard</h1>
                     <p className={'mt-2 text-mute'}>
-                        {username}: {total ? `${total} ${noun(total)}, ${count('running')} running` : 'no servers yet.'}
+                        {username}: {total ? `${total} ${noun(total)}, ${running} running` : 'no servers yet.'}
                     </p>
                 </div>
             </div>
@@ -151,6 +160,11 @@ export default () => {
                                 </span>
                                 <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={'Filter by name'} className={'!min-h-10 !pl-9'} />
                             </label>
+                            <OwnershipFilter
+                                value={scope}
+                                counts={{ all: countOwned('all'), own: countOwned('own'), shared: countOwned('shared') }}
+                                onChange={setOwnership}
+                            />
                             <div role={'group'} aria-label={'Layout'} className={'flex gap-1 rounded-ctl border border-white/[0.1] p-0.5'}>
                                 {(['grid', 'list'] as const).map((v) => (
                                     <button
@@ -179,11 +193,11 @@ export default () => {
                                     className={
                                         view === 'list'
                                             ? 'glass animate-fade divide-y divide-white/[0.07] overflow-hidden rounded-panel'
-                                            : 'grid animate-fade grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] items-start gap-4'
+                                            : 'grid animate-fade grid-cols-[repeat(auto-fill,minmax(min(100%,19rem),1fr))] items-start gap-4 [&>li:has(.sp-splits)]:col-span-full'
                                     }
                                 >
                                     {shown.map(({ server, owner, children, hit }) => {
-                                        const open = opened[server.uuid] ?? (hit && (term !== '' || filter !== 'all'));
+                                        const open = opened[server.uuid] ?? (hit && (term !== '' || filter !== 'all') && !matches(server));
                                         return (
                                             <ServerRow
                                                 key={server.uuid}
@@ -204,9 +218,10 @@ export default () => {
                                                 open={open}
                                                 onToggle={() => setOpened((o) => ({ ...o, [server.uuid]: !open }))}
                                             >
-                                                {children.map((c) => (
+                                                {children.map((c, index) => (
                                                     <SplitRow
                                                         key={c.server.uuid}
+                                                        index={index}
                                                         server={c.server}
                                                         stats={stats[c.server.uuid]}
                                                         reload={load}
@@ -219,7 +234,11 @@ export default () => {
                                 </ul>
                             ) : (
                                 <EmptyState icon={'Server'}>
-                                    {all.length ? 'No servers match your filter.' : 'There are no servers to show.'}
+                                    {!all.length
+                                        ? 'There are no servers to show.'
+                                        : scope === 'shared' && !countOwned('shared')
+                                        ? 'No servers have been shared with you.'
+                                        : 'No servers match your filter.'}
                                 </EmptyState>
                             ))}
                     </section>

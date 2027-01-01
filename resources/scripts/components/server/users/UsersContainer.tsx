@@ -45,7 +45,11 @@ export default () => {
     }, []);
 
     if (!subusers.length && (loading || !Object.keys(permissions).length)) {
-        return <Spinner size={'large'} centered />;
+        return (
+            <ServerContentBlock title={'Users'}>
+                <Spinner size={'large'} centered />
+            </ServerContentBlock>
+        );
     }
 
     return (
@@ -57,7 +61,7 @@ export default () => {
                 subusers.map((subuser) => <UserRow key={subuser.uuid} subuser={subuser} />)
             )}
             <Can action={'user.create'}>
-                <div css={tw`flex justify-end mt-6`}>
+                <div className={`mt-6 flex ${subusers.length ? 'justify-end' : 'justify-center'}`}>
                     <AddSubuserButton />
                 </div>
             </Can>

@@ -35,6 +35,12 @@ class SmokepaneEggChangeController extends ClientApiController
         ];
     }
 
+    /** Artwork for the server's own egg, open to anyone who can see the server. */
+    public function icon(Request $request, Server $server): array
+    {
+        return ['images' => self::images($server->egg)];
+    }
+
     /** Name fragment => GitHub organisation whose avatar is the project's logo. First match wins. */
     private const LOGOS = [
         'neoforge' => 'neoforged', 'forge' => 'MinecraftForge', 'folia' => 'PaperMC', 'waterfall' => 'PaperMC',

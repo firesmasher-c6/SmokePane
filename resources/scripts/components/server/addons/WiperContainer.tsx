@@ -184,11 +184,10 @@ export default () => {
     };
 
     return (
-        <ServerContentBlock title={'Server Wiper'} hideHeading>
+        <ServerContentBlock title={'Server Wiper'}>
             <section className={'panel w-full'}>
                 <header className={'sc-head'}>
                     <div>
-                        <h2><I.History size={18} /> Server Wiper</h2>
                         <p>Reset this server on a timer.{data && ` ${data.data.length} of ${data.max} used.`}</p>
                     </div>
                     <Can action={'schedule.update'}>

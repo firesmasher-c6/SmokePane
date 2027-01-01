@@ -3,7 +3,6 @@
 namespace Pterodactyl\Http\Controllers\Auth;
 
 use Illuminate\Http\Request;
-use Pterodactyl\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Pterodactyl\Events\Auth\DirectLogin;
 use Pterodactyl\Services\Smokepane\Sso;
@@ -12,7 +11,7 @@ use Pterodactyl\Services\Smokepane\SsoRules;
 use Illuminate\Http\RedirectResponse;
 use Pterodactyl\Http\Controllers\Controller;
 
-/** Signs in an existing account that is linked, or whose email the provider has verified. It never creates accounts. */
+/** Signs in an existing account that is linked to the provider. It never creates accounts. */
 class SmokepaneSsoController extends Controller
 {
     public function redirect(Request $request, string $provider): RedirectResponse
@@ -58,12 +57,8 @@ class SmokepaneSsoController extends Controller
             return $this->account(SsoLinks::link($link, $provider, $identity) ? 'linked' : 'taken');
         }
 
-        // A linked account wins; otherwise fall back to the verified email address.
+        // Only linked accounts sign in. The panel does not verify email changes, so matching by email is unsafe.
         $user = SsoLinks::user($provider, $identity['subject']);
-        // Administrators and custom providers need an explicit link first.
-        if (!$user && $identity['email'] && $provider !== 'oidc') {
-            $user = User::query()->where('email', $identity['email'])->where('root_admin', false)->first();
-        }
         if (!$user) {
             return $this->fail('no_account');
         }

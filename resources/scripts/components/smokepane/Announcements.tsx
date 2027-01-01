@@ -2,13 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import http from '@/api/http';
 import { X } from '@/components/smokepane/Icons';
+import Markdown from '@/components/smokepane/Markdown';
 
 interface Item {
     id: string;
     key: string;
     title: string;
     message: string;
-    type: 'info' | 'success' | 'warning' | 'danger';
+    type: 'info' | 'success' | 'warning' | 'danger' | 'custom';
+    color: string;
+    button: string;
     mode: 'forever' | 'snooze' | 'session' | 'sticky';
     link: string;
 }
@@ -24,9 +27,10 @@ const closedInTab = (key: string) => {
 export default () => {
     const { pathname } = useLocation();
     const [items, setItems] = useState<Item[]>([]);
+    const server = pathname.match(/^\/server\/([^/]+)/)?.[1];
 
     useEffect(() => {
-        http.get('/api/client/smokepane/announcements')
+        http.get('/api/client/smokepane/announcements', { params: { server } })
             .then(({ data }) => setItems(data.data.filter((a: Item) => !(a.mode === 'session' && closedInTab(a.key)))))
             .catch(() => undefined);
     }, [pathname]);
@@ -49,13 +53,13 @@ export default () => {
     return (
         <div className={'announcements'}>
             {items.map((a) => (
-                <div key={a.id} className={'announcement'} data-type={a.type}>
+                <div key={a.id} className={'announcement'} data-type={a.type} style={a.color ? ({ '--ann': a.color } as React.CSSProperties) : undefined}>
                     <div className={'min-w-0 flex-1'}>
                         <p className={'font-semibold'}>{a.title}</p>
-                        <p className={'whitespace-pre-line break-words text-sm'}>{a.message}</p>
+                        <Markdown source={a.message} />
                         {a.link && (
                             <a href={a.link} target={'_blank'} rel={'noreferrer'} className={'text-sm underline'}>
-                                Read more
+                                {a.button || 'Read more'}
                             </a>
                         )}
                     </div>

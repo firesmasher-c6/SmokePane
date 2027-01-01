@@ -44,11 +44,10 @@ export default () => {
     }, [url]);
 
     return (
-        <ServerContentBlock title={'Schedules'} hideHeading>
+        <ServerContentBlock title={'Schedules'}>
             <section className={'panel w-full'}>
                 <header className={'sc-head'}>
                     <div>
-                        <h2>Schedules</h2>
                         <p>Run power actions, console commands and backups on a timer.</p>
                     </div>
                     <div className={'flex gap-2'}>

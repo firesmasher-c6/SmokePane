@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Pterodactyl\Facades\Activity;
 use Pterodactyl\Models\Permission;
 use Pterodactyl\Services\Smokepane\RecycleBin;
+use Pterodactyl\Repositories\Wings\DaemonFileRepository;
 
 /** Turns the file manager's delete into a move to the recycle bin. */
 class SmokepaneRecycleBin
@@ -31,7 +32,15 @@ class SmokepaneRecycleBin
         if (!$this->bin->ready($server)) {
             return $next($request);
         }
-        $this->bin->trash($server, (string) $data['root'], $data['files']);
+        $root = (string) $data['root'];
+        [$purge, $keep] = collect($data['files'])->partition(fn ($file) => RecycleBin::skipped("$root/" . trim($file, '/')));
+        if ($keep->isEmpty()) {
+            return $next($request);
+        }
+        if ($purge->isNotEmpty()) {
+            app(DaemonFileRepository::class)->setServer($server)->deleteFiles($root ?: '/', $purge->values()->all());
+        }
+        $this->bin->trash($server, $root, $keep->values()->all());
         Activity::event('server:file.delete')->property('directory', $data['root'])->property('files', $data['files'])->log();
 
         return response()->noContent();

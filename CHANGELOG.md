@@ -1,5 +1,117 @@
 # Changelog
 
+## Unreleased
+
+Run `install.sh` again, then `yarn build:production`. Update the agent on each node too.
+
+**Sign-in change:** outside sign-in no longer matches accounts by email. Users who relied on that must sign in with their password (or use **Forgot password**) and link the provider under **Account**.
+
+### Fixed
+- Application API build changes took the splits’ resources out of the main server twice
+- Subusers could read `.env` files by archiving the folder around them
+- Someone could receive another person’s outside sign-in by changing their account email to it
+- Server deletion called proxy agents and Cloudflare inside a database transaction
+- A main server’s splits could be deleted while the daemon was unreachable
+- Failed proxy creation could leave a site or temporary link running
+- Proxies on a deleted node could never be removed
+- Deleting a zone proxy with no Cloudflare token saved gave a server error
+- An interrupted wipe could start again straight away
+- Subdomain records did not follow IP address or node changes
+- A half-written `tunnels.json` stopped the agent from starting
+- The agent installers downloaded an unpinned, unchecked `cloudflared`
+
+## 1.6.0
+
+The Subdomains tab in **Admin > Add-ons** now uses the link icon instead of the globe.
+
+Reverse Proxy and Subdomains have their own icons (a site map and a link) in the sidebar and on their pages; the globe now means Network only.
+
+Temporary links show their uptime and can be replaced with **New link**. Automatic renewal is optional and off by default. Update the agent too.
+
+Reverse proxy limits can be set per server in Build Configuration, the application API and Paymenter (run `paymenter/patch.php` again). The agent can be installed without root with `--no-root`.
+
+Set up the reverse proxy agent with `sh install.sh --agent` on each node. Temporary Cloudflare links can be enabled in **Admin > Add-ons**.
+
+When updating, run `install.sh` again (it adds migrations and routes), then `yarn build:production`. If you use reverse proxies, also update the agent on each node and restart it.
+
+### Added
+- **Admin > Email Templates**: edit the HTML and CSS of the panel’s emails, preview five ready-made templates with banner images and start from any of them, preview your draft as Gmail or Outlook at desktop or phone width, and send yourself a test. Admin roles have their own permission for it
+- Five email designs (Clean, Midnight, Accent, Paper, Forest), each with its own banner image
+- **Minecraft** page: upload a server icon (resized to 64×64) and build the MOTD with a visual editor or MiniMessage
+- **Low resources** warning: an optional warning bar on servers that are nearly out of memory, disk or CPU, set up in **Admin > Add-ons**
+- **File Manager**: **Upload from URL** downloads a link into the open folder
+- **Announcements**: custom banner colour
+- **Announcements**: show a banner only on the pages of servers on chosen nodes
+- **Announcements**: custom link button text
+- **Announcements**: nodes are picked with checkboxes
+- Support for Pterodactyl Panel 1.15.3
+- User registration, off by default, with an emailed password setup link
+- Optional Paymenter sign-up page for the **Create an account** link
+- Share console logs through mclo.gs
+- Click the confirmation phrase to copy it
+- Reverse proxies through nginx with Let’s Encrypt, custom certificates and optional Cloudflare DNS (off by default)
+- Mod and modpack searches leave out client-only projects, and the provider is always shown
+- Mod Installer with Modrinth and CurseForge
+- CurseForge in the Plugin, Modpack and Bedrock Addon installers, with an API key and category settings
+- Spigot plugins through SpiGet
+- Markdown in announcements, with icons, images and videos from direct links
+- Dashboard filter for all, own or shared servers
+- Custom dropdowns everywhere
+- Saved import profiles and configurable SFTP ports
+- Recycle bin retention and delete-at-once patterns
+- `.env` masking, owner-only unmasking and automatic loading
+- Egg artwork in the server sidebar
+
+### Changed
+- **Server sidebar**: pages show their full names, such as **File Manager** and **Plugin Installer**
+- Only high-risk confirmations ask you to type a phrase
+- Shared servers on the dashboard are marked with an icon instead of text
+- **Menus & Footer**: new layout; the preview shows your real icons and servers, and marks pages that are off
+- Less glass: cards and resource graphs are near solid
+- Split servers are nested under their main server, with animation
+- Splits start collapsed and open from the split button
+- The whole split card opens its server, and no longer slides on hover
+- **Console**: the power buttons are centred in their card
+- **Egg changer**: the egg list is a dropdown that shows each egg’s logo
+- **Look**: client and admin cards share one surface, tinted to stay readable
+- **Admin > Add-ons**: redesigned with tabs, icons and one searchable picker for which nests and eggs get each feature
+- **Databases**: Export, Import and phpMyAdmin are now icon buttons inside each database's card
+- **Admin > Add-ons**: phpMyAdmin is saved with **Save changes**; its separate save button is gone
+- **phpMyAdmin**: the setup guide is in the settings card, hidden behind **Setup guide**
+
+### Fixed
+- **Admin > Add-ons**: **Bedrock Addon Installer** and **Spigot plugins** are switches under **Features** again, not empty tabs, and saving no longer turns them off
+- Renaming, pulling or importing a file to `/.env` now needs the startup update permission
+- The SFTP importer caps each file while reading it, whatever size the remote server reports
+- Email templates can no longer place plain `{action_url}` inside another site’s link
+- The email test uses the saved template even while it is turned off, and emails keep their sign-off
+- Sign-ups are also limited per IP address
+- **Admin**: Pterodactyl’s popups now look like Smokepane’s confirmation popups
+- **Admin > Add-ons**: section tabs wrap onto a second row instead of scrolling sideways
+- **Files**, **Schedules** and **Server Wiper** show a page title like the other pages
+- **Bandwidth**: the title is no longer repeated inside the card
+- **Users**: the page title stays while loading, and **New User** is centred when there are no subusers
+- **Plugins**, **Mods** and **Modpacks**: the search field matches the other search boxes
+- **Admin > Servers**: long owner and node names are shortened instead of cut off
+- `.env` masking could be bypassed with paths such as `/.env/.`
+- Saving `/.env` in the file manager now needs the startup update permission, and more runtime variables are blocked
+- Reverse proxies are removed when their server loses the port or moves node
+- `install.sh` skipped the import profiles table; `uninstall.sh --purge` left the two newest tables
+- Dashboard search and filters open the splits that match
+- Sign-up: hourly limit, and no way to test usernames
+- The proxy agent refuses domains covered by wildcard or regex `server_name` entries (update the agent on each node)
+- Plain `http` agent addresses are limited to loopback
+- Profile pictures no longer reveal a hash of another user's email
+- Different profile pictures for the same user in the sidebar, admin area, account page and activity logs
+- Splits missing from the dashboard
+- Misaligned fields on the Admin > Add-ons tabs
+- Player Manager panels with unequal heights
+- Appearance page save bar, section contrast and colour swatches
+- A syntax error written into `routes/api-client.php` that stopped `composer`, migrations and the panel
+- `install.sh` removes old Smokepane route blocks first, so a broken one cannot stop an update
+- Dropdown lists cut off inside the installer and version changer windows
+- The console's share link showing as a boxed alert
+
 ## 1.5.0
 
 When updating, run `install.sh` again, then `yarn build:production`.
@@ -12,15 +124,6 @@ When updating, run `install.sh` again, then `yarn build:production`.
 - Mark the phpMyAdmin sign-on cookie secure behind HTTPS proxies
 - Check the 100 MB import limit before uploading
 - Removed an unused phpMyAdmin admin route
-
-### Changed
-- **Console**: the power buttons are centred in their card
-- **Egg changer**: the egg list is a dropdown that shows each egg’s logo
-- **Look**: client and admin cards share one frosted glass surface, tinted to stay readable
-- **Admin > Add-ons**: redesigned with tabs, icons and one searchable picker for which nests and eggs get each feature
-- **Databases**: Export, Import and phpMyAdmin are now icon buttons inside each database's card
-- **Admin > Add-ons**: phpMyAdmin is saved with **Save changes**; its separate save button is gone
-- **phpMyAdmin**: the setup guide is in the settings card, hidden behind **Setup guide**
 
 ## 1.4.0
 

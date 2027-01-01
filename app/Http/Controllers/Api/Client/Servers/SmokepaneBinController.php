@@ -16,7 +16,7 @@ class SmokepaneBinController extends ClientApiController
     {
         abort_unless($request->user()->can(Permission::ACTION_FILE_READ, $server), 403);
 
-        return ['ready' => $bin->ready($server), 'days' => RecycleBin::DAYS, 'items' => $bin->items($server)];
+        return ['ready' => $bin->ready($server), 'days' => RecycleBin::days(), 'items' => $bin->items($server)];
     }
 
     public function restore(Request $request, Server $server, RecycleBin $bin): array

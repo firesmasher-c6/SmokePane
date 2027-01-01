@@ -17,7 +17,8 @@ class SmokepaneSplitMapController extends ClientApiController
             ->join('servers as parent', 'parent.id', '=', 'smokepane_splits.parent_id')
             ->whereIn('child.id', $ids)
             ->whereIn('parent.id', $ids)
-            ->pluck('parent.uuid', 'child.uuid');
+            ->select('parent.uuid as parent_uuid', 'child.uuid as child_uuid')
+            ->pluck('parent_uuid', 'child_uuid');
 
         return ['splits' => (object) $map->all()];
     }

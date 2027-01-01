@@ -24,8 +24,11 @@ class SmokepaneAnnouncementsController extends Controller
             'items' => 'nullable|array|max:20',
             'items.*.id' => 'nullable|alpha_num|max:20',
             'items.*.title' => 'required|string|max:80',
-            'items.*.message' => 'required|string|max:600',
-            'items.*.type' => 'required|in:info,warning,danger,success',
+            'items.*.message' => 'required|string|max:5000',
+            'items.*.type' => 'required|in:info,warning,danger,success,custom',
+            'items.*.color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'items.*.scope' => 'nullable|in:everywhere,server',
+            'items.*.button' => 'nullable|string|max:30',
             'items.*.mode' => 'required|in:' . implode(',', array_keys(Announcements::MODES)),
             'items.*.hours' => 'nullable|integer|between:1,720',
             'items.*.audience' => 'required|in:everyone,admins',
@@ -49,7 +52,7 @@ class SmokepaneAnnouncementsController extends Controller
                 'enabled' => !empty($a['enabled']),
                 'hours' => (int) ($a['hours'] ?? 24) ?: 24,
                 'nodes' => array_map('intval', $a['nodes'] ?? []),
-            ] + $a + ['starts' => null, 'ends' => null, 'link' => ''];
+            ] + $a + ['starts' => null, 'ends' => null, 'link' => '', 'color' => null, 'scope' => 'everywhere', 'button' => null];
         }, $this->merge($request, $data['items'] ?? [])));
         $alert->success('Announcements saved.')->flash();
 

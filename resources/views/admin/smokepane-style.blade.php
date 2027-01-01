@@ -7,7 +7,8 @@
     .ax-row { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
     .ax-grow { flex: 1; min-width: 220px; }
     .ax-logo { width: 72px; height: 72px; object-fit: contain; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-row); background: var(--panel); }
-    .ax-check { display: flex; gap: 8px; margin-top: 12px !important; }
+    .ax-check { display: flex; align-items: center; gap: 8px; margin-top: 12px !important; }
+    .ax .ax-check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: #22c55e; }
     .ax input[role=switch] { appearance: none; flex: none; width: 40px; height: 24px; margin: 0; border-radius: 99px; background: rgb(255 255 255 / .12); position: relative; cursor: pointer; transition: background .2s; }
     .ax input[role=switch]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--bone); transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
     .ax input[role=switch]:checked { background: #16a34a; }
@@ -21,8 +22,18 @@
     .ax details { border-top: 1px solid var(--line); }
     .ax summary { display: flex; justify-content: space-between; padding: 14px 0; cursor: pointer; }
     .ax summary em { color: var(--mute); font-style: normal; }
-    .ax-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; align-items: end; padding-bottom: 18px; }
-    .ax-fields input { margin-top: 6px; }
+    .ax-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; align-items: start; padding: 16px 0 18px; }
+    .ax-fields > * { min-width: 0; margin: 0; }
+    .ax-fields :is(input:not([type=checkbox], [type=radio]), select, textarea) { display: block; width: 100%; margin-top: 6px; }
+    .ax-fields textarea { min-height: 96px; resize: vertical; }
+    .ax-group { min-width: 0; margin: 0 0 12px; padding: 0 16px; border: 1px solid var(--line); border-radius: var(--r-row); }
+    .ax-group legend { width: auto; margin: 0; padding: 0 6px; border: 0; font-size: 13px; font-weight: 700; color: inherit; overflow-wrap: anywhere; }
+    .ax-group .ax-fields { padding: 10px 0 16px; }
+    .ax .ax-ids { margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+    .ax-idrow { display: grid; grid-template-columns: minmax(120px, 1fr) repeat(2, minmax(0, 2fr)); gap: 12px; align-items: end; padding-bottom: 14px; }
+    .ax-idrow > b { align-self: center; padding-top: 20px; font-weight: 500; }
+    .ax-idrow input { margin-top: 6px; }
+    @media (max-width: 600px) { .ax-idrow { grid-template-columns: 1fr 1fr; } .ax-idrow > b { grid-column: 1 / -1; padding: 0; } }
     @media (prefers-reduced-motion: reduce) { .ax input[role=switch], .ax input[role=switch]::after { transition: none; } }
     .pma-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 16px 0; border-top: 1px solid var(--line); }
     .pma-field .ax-check { margin-top: 6px !important; }
@@ -44,7 +55,7 @@
     .pma-code pre { justify-self: stretch; margin: 0; padding: 14px 16px; overflow-x: auto; white-space: pre; font-size: 12.5px; line-height: 1.7; color: var(--bone); background: rgb(0 0 0 / .35); border: 1px solid var(--line); border-radius: var(--r-row); }
     @media (prefers-reduced-motion: reduce) { .pma-guide > summary i { transition: none; } }
     .ax { --ease: cubic-bezier(.16, 1, .3, 1); }
-    .ax-nav { display: flex; gap: 4px; overflow-x: auto; padding: 4px; margin-bottom: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+    .ax-nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin-bottom: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
     .ax-nav a { flex: none; display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 10px; color: var(--mute); transition: color .2s, background-color .2s; }
     .ax-nav a:hover { color: var(--bone); background: rgb(255 255 255 / .06); text-decoration: none; }
     .ax-nav a[aria-current] { color: var(--bg); background: var(--bone); }

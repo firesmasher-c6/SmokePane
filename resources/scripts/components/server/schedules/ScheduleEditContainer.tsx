@@ -51,11 +51,11 @@ export default () => {
     };
 
     const remove = () =>
-        ask({ title: `Delete ${schedule!.name}?`, message: 'All of its tasks are deleted too.', confirm: 'Delete', danger: true, type: schedule!.name })
+        ask({ title: `Delete ${schedule!.name}?`, message: 'All of its tasks are deleted too.', confirm: 'Delete', danger: true })
             .then((ok) => ok && act(() => http.delete(url).then(() => history.push(list))));
 
     const removeTask = (t: Task) =>
-        ask({ title: `Delete task ${t.sequence_id}?`, confirm: 'Delete', danger: true, type: `task ${t.sequence_id}` })
+        ask({ title: `Delete task ${t.sequence_id}?`, confirm: 'Delete', danger: true })
             .then((ok) => ok && act(() => http.delete(`${url}/tasks/${t.id}`).then(load)));
 
     const tasks = (schedule?.relationships?.tasks.data.map((d) => d.attributes) || []).sort((a, b) => a.sequence_id - b.sequence_id);

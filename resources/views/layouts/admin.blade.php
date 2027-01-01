@@ -34,7 +34,7 @@
             <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
             <![endif]-->
             <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap">
-            <link rel="stylesheet" href="/themes/pterodactyl/css/smokepane-admin.css?v=19">
+            <link rel="stylesheet" href="/themes/pterodactyl/css/smokepane-admin.css?v=20">
             <style>{!! \Pterodactyl\Services\Smokepane\Appearance::adminCss() !!}</style>
         @show
     </head>
@@ -94,6 +94,7 @@
                     @endif
                     @if (Route::has('admin.smokepane'))
                     <a href="{{ route('admin.smokepane.announcements') }}" title="Announcements" class="{{ Route::currentRouteName() === 'admin.smokepane.announcements' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l7 5V5L7 10H4a1 1 0 0 0-1 1zM18 9a4 4 0 0 1 0 6"/></svg><span>Announcements</span></a>
+                    <a href="{{ route('admin.smokepane.emails') }}" title="Email Templates" class="{{ Route::currentRouteName() === 'admin.smokepane.emails' ? 'active' : '' }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 7l9 6 9-6"/></svg><span>Email Templates</span></a>
                     @endif
                 </div>
                 <div class="sp-group" data-group="System">
@@ -115,7 +116,7 @@
                 @endif
                 <div class="sp-foot">
                     <a href="{{ route('account') }}" class="sp-user" title="Account">
-                        <img src="https://www.gravatar.com/avatar/{{ md5(strtolower(Auth::user()->email)) }}?s=80&d=identicon" alt="" width="32" height="32" style="border-radius:50%;flex:none">
+                        <img src="{{ \Pterodactyl\Http\Controllers\Api\Client\SmokepaneAvatarController::url(Auth::user()) }}" alt="" width="32" height="32" style="border-radius:50%;flex:none">
                         <span>{{ Auth::user()->username }}<small>{{ \Pterodactyl\Services\Smokepane\Roles::of(Auth::user())['name'] ?? 'Administrator' }}</small></span>
                     </a>
                     <a href="{{ route('index') }}" title="Exit admin" aria-label="Exit admin"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
@@ -271,7 +272,8 @@
             window.addEventListener('pagehide', save);
         })();
     </script>
-    <script src="/themes/pterodactyl/js/smokepane-dialog.js?v=1"></script>
+    <script src="/themes/pterodactyl/js/smokepane-dialog.js?v=3"></script>
+    <script src="/themes/pterodactyl/js/smokepane-select.js?v=2"></script>
     <script src="/themes/pterodactyl/js/smokepane-privacy.js?v=2" data-user="{{ Auth::user()->username }}"></script>
     </body>
 </html>

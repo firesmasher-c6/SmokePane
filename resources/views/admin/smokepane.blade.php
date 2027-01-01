@@ -12,7 +12,7 @@
 <form class="ax" action="{{ route('admin.smokepane') }}" method="POST" enctype="multipart/form-data">
     @csrf
     <nav class="ax-nav" aria-label="Sections">
-        @foreach (['brand' => ['paint-brush', 'Branding'], 'installers' => ['puzzle-piece', 'Features'], 'access' => ['server', 'Server access'], 'versions' => ['code-fork', 'Your versions'], 'signin' => ['sign-in', 'Sign-in'], 'security' => ['shield', 'Security'], 'subdomains' => ['globe', 'Subdomains'], 'phpmyadmin' => ['database', 'phpMyAdmin']] as $id => [$icon, $label])
+        @foreach (['brand' => ['paint-brush', 'Branding'], 'installers' => ['puzzle-piece', 'Features'], 'access' => ['server', 'Server access'], 'versions' => ['code-fork', 'Your versions'], 'signin' => ['sign-in', 'Sign-in'], 'security' => ['shield', 'Security'], 'subdomains' => ['link', 'Subdomains'], 'lowres' => ['exclamation-triangle', 'Low resources'], 'phpmyadmin' => ['database', 'phpMyAdmin']] as $id => [$icon, $label])
             @continue($id === 'phpmyadmin' && \Pterodactyl\Services\Smokepane\Roles::of(Auth::user()) !== null)
             <a href="#ax-{{ $id }}"><i class="fa fa-{{ $icon }}" aria-hidden="true"></i> {{ $label }}</a>
         @endforeach
@@ -33,13 +33,77 @@
     <section id="ax-installers">
         <header><h2>Features</h2><p>What users can install and change on their own servers.</p></header>
         <div class="ax-toggles">
-        @foreach (['plugins' => ['plug', 'Plugin Installer', 'Browse and add plugins.'], 'modpacks' => ['cubes', 'Modpack Installer', 'Install a whole modpack.'], 'versions' => ['code-fork', 'Version Changer', 'Switch server software and version.'], 'eggchange' => ['exchange', 'Egg switching', 'Users can move a server to another egg in the same nest.'], 'startup' => ['terminal', 'Startup command editing', 'Users can run any command in their server’s container. Needs the startup.update permission.'], 'players' => ['users', 'Player Manager', 'Online players, inventories and moderation.'], 'importer' => ['cloud-download', 'Server Importer', 'Copy files from another host over SFTP or an archive link.'], 'wiper' => ['eraser', 'Server Wiper', 'Users can schedule file wipes, egg reinstalls and version installs.'], 'bin' => ['recycle', 'Recycle Bin', 'Deleted files are kept for 3 days, hidden from the file manager and SFTP. They still use disk space. Restart Wings once after installing.']] as $key => [$icon, $label, $help])
+        @foreach (['plugins' => ['plug', 'Plugin Installer', 'Browse and add plugins.'], 'mods' => ['flask', 'Mod Installer', 'Browse and add mods.'], 'modpacks' => ['cubes', 'Modpack Installer', 'Install a whole modpack.'], 'versions' => ['code-fork', 'Version Changer', 'Switch server software and version.'], 'addons' => ['puzzle-piece', 'Bedrock Addon Installer', 'Add addons to a Bedrock world.'], 'spigot' => ['tint', 'Spigot plugins', 'Show Spigot (via SpiGet) in the Plugin Installer.'], 'eggchange' => ['exchange', 'Egg switching', 'Users can move a server to another egg in the same nest.'], 'startup' => ['terminal', 'Startup command editing', 'Users can run any command in their server’s container. Needs the startup.update permission.'], 'players' => ['users', 'Player Manager', 'Online players, inventories and moderation.'], 'importer' => ['cloud-download', 'Server Importer', 'Copy files from another host over SFTP or an archive link.'], 'wiper' => ['eraser', 'Server Wiper', 'Users can schedule file wipes, egg reinstalls and version installs.'], 'bin' => ['recycle', 'Recycle Bin', 'Deleted files are kept for a while, hidden from the file manager and SFTP. They still use disk space. Restart Wings once after installing.']] as $key => [$icon, $label, $help])
             <label class="ax-toggle">
                 <i class="fa fa-{{ $icon }} ax-icon" aria-hidden="true"></i>
                 <span><b>{{ $label }}</b><small>{{ $help }}</small></span>
                 <input type="checkbox" role="switch" name="{{ $key }}" value="1" {{ $config[$key] ? 'checked' : '' }}>
             </label>
         @endforeach
+        </div>
+        <h3>Reverse Proxy</h3>
+        <p class="ax-help">Web addresses for servers. Run <code>sh install.sh --agent</code> on each node first. Nodes without an agent URL are not offered it.</p>
+        <label class="ax-toggle">
+            <span><b>Enable reverse proxies</b><small>Users can point a web address at their server.</small></span>
+            <input type="checkbox" role="switch" name="proxy[enabled]" value="1" {{ $proxy['enabled'] ? 'checked' : '' }}>
+        </label>
+        <label class="ax-toggle">
+            <span><b>Send traffic through Cloudflare</b><small>Turns on the orange cloud for new records.</small></span>
+            <input type="checkbox" role="switch" name="proxy[proxied]" value="1" {{ $proxy['proxied'] ? 'checked' : '' }}>
+        </label>
+        <label class="ax-toggle">
+            <span><b>Temporary links</b><small>Every new proxy gets a random trycloudflare.com address instead of a domain. For testing only. Nodes need cloudflared.</small></span>
+            <input type="checkbox" role="switch" name="proxy[tunnels]" value="1" {{ $proxy['tunnels'] ? 'checked' : '' }}>
+        </label>
+        <div class="ax-fields">
+            <label>Renew temporary links every (hours, 0 = never)<input type="number" class="form-control" name="proxy[lifetime]" min="0" max="168" value="{{ $proxy['lifetime'] }}"></label>
+            <label>Proxies per server<input type="number" class="form-control" name="proxy[limit]" min="0" max="100" value="{{ $proxy['limit'] }}"></label>
+            <label>Cloudflare zones, separated by spaces (optional)<input class="form-control" name="proxy[domains]" value="{{ old('proxy.domains', implode(' ', array_keys($proxy['zones']))) }}"></label>
+            <label>Cloudflare API token<input type="password" class="form-control" name="proxy[token]" autocomplete="new-password" placeholder="{{ $proxy['token'] ? 'Saved. Leave empty to keep it.' : 'Empty: use the Subdomains token' }}"></label>
+        </div>
+        @foreach ($proxyNodes as $node)
+            <fieldset class="ax-group">
+                <legend>{{ $node->name }}</legend>
+                <div class="ax-fields">
+                    <label>Agent URL<input class="form-control" name="proxy[nodes][{{ $node->id }}][url]" value="{{ $proxy['nodes'][$node->id]['url'] ?? '' }}" placeholder="https://node.example.com:8686"></label>
+                    <label>Agent token<input type="password" class="form-control" name="proxy[nodes][{{ $node->id }}][token]" autocomplete="new-password" placeholder="{{ !empty($proxy['nodes'][$node->id]['token']) ? 'Saved. Leave empty to keep it.' : '' }}"></label>
+                    <label>Public IPv4 for DNS<input class="form-control" name="proxy[nodes][{{ $node->id }}][ip]" value="{{ $proxy['nodes'][$node->id]['ip'] ?? '' }}"></label>
+                    <label>Agent certificate (self-signed only)<textarea class="form-control" name="proxy[nodes][{{ $node->id }}][cert]" rows="3" spellcheck="false">{{ $proxy['nodes'][$node->id]['cert'] ?? '' }}</textarea></label>
+                </div>
+            </fieldset>
+        @endforeach
+        <h3>CurseForge</h3>
+        <p class="ax-help">Needs an API key from console.curseforge.com. Without one, CurseForge is hidden.</p>
+        <div class="ax-fields">
+            <label>API key<input type="password" class="form-control" name="curseforge[key]" autocomplete="new-password" placeholder="{{ $curseforge['key'] !== '' ? 'Saved. Leave empty to keep it.' : '' }}"></label>
+            <label>Sort results by<select class="form-control" name="curseforge[sort]">
+                @foreach (\Pterodactyl\Services\Smokepane\CurseForge::SORTS as $id => $label)
+                    <option value="{{ $id }}" {{ (int) $curseforge['sort'] === $id ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select></label>
+        </div>
+        @if ($curseforge['key'] !== '')
+            <label class="ax-check"><input type="checkbox" name="curseforge_forget" value="1"> Remove the saved key</label>
+        @endif
+        <details class="ax-ids">
+            <summary><b>CurseForge IDs</b><em>Advanced</em></summary>
+            @foreach (['plugins' => 'Plugins', 'mods' => 'Mods', 'modpacks' => 'Modpacks', 'addons' => 'Bedrock addons'] as $type => $label)
+                <div class="ax-idrow" role="group" aria-label="{{ $label }}">
+                    <b>{{ $label }}</b>
+                    @foreach (['game' => 'Game ID', 'class' => 'Class ID'] as $part => $title)
+                        <label>{{ $title }}<input type="number" min="1" class="form-control" name="curseforge[{{ $type }}_{{ $part }}]" value="{{ $curseforge[$type . '_' . $part] }}"></label>
+                    @endforeach
+                </div>
+            @endforeach
+        </details>
+        <h3>Server Importer</h3>
+        <div class="ax-fields">
+            <label>Allowed SFTP ports, separated by commas<input type="text" class="form-control" name="import_ports" required value="{{ old('import_ports', $config['import_ports']) }}"></label>
+        </div>
+        <h3>Recycle Bin</h3>
+        <div class="ax-fields">
+            <label>Keep deleted files (days)<input type="number" class="form-control" name="bin_days" min="1" max="90" required value="{{ old('bin_days', $config['bin_days']) }}"></label>
+            <label>Delete at once, one pattern per line<textarea class="form-control" name="bin_skip" rows="3" maxlength="2000" placeholder="*.log&#10;cache/*">{{ old('bin_skip', $config['bin_skip']) }}</textarea></label>
         </div>
         <h3>Built-in server types</h3>
         <p class="ax-help">Offered in the Version Changer.</p>
@@ -54,7 +118,7 @@
         <header><h2>Server access</h2><p>Pick a feature, then tick the nests or eggs that get it.</p></header>
         @php
             $targets = \Pterodactyl\Http\Controllers\Admin\SmokepaneController::targets();
-            $icons = ['startup' => 'terminal', 'plugins' => 'plug', 'modpacks' => 'cubes', 'versions' => 'code-fork', 'addons' => 'puzzle-piece'];
+            $icons = ['startup' => 'terminal', 'plugins' => 'plug', 'mods' => 'flask', 'modpacks' => 'cubes', 'versions' => 'code-fork', 'addons' => 'puzzle-piece'];
             $pickers = ['startup' => ['Startup editing', 'startupnests[]', 'startupeggs[]', $config['startupnests'], $config['startupeggs'], 'Nothing ticked: every egg is allowed. Editing must also be on under Features.', 'All eggs']];
             foreach (\Pterodactyl\Http\Controllers\Admin\SmokepaneController::INSTALLERS as $key => $label) {
                 $pickers[$key] = [$label, "targets[$key][nests][]", "targets[$key][eggs][]", $targets[$key]['nests'], $targets[$key]['eggs'], 'Nothing ticked: it appears on no server.', 'None'];
@@ -130,7 +194,7 @@
     </section>
 
     <section id="ax-signin">
-        <header><h2>Sign-in</h2><p>Let people use an outside account. It only signs in an existing user with the same verified email. Accounts with two-factor authentication keep using their password.</p></header>
+        <header><h2>Sign-in</h2><p>Let people use an outside account. It only signs in users who linked that account under Account. Accounts with two-factor authentication keep using their password.</p></header>
         @foreach ($providers as $id => $preset)
             @php $row = $sso[$id] ?? []; @endphp
             <details {{ !empty($row['enabled']) ? 'open' : '' }}>
@@ -156,7 +220,7 @@
     </section>
 
     <section id="ax-security">
-        <header><h2>Cloudflare Turnstile</h2><p>A bot check on the login and password reset forms. Create a widget for this domain in the Cloudflare dashboard. It does not cover outside sign-in providers.</p></header>
+        <header><h2>Security and sign-up</h2><p>A bot check on the login, sign-up and password reset forms. Create a widget for this domain in the Cloudflare dashboard. It does not cover outside sign-in providers.</p></header>
         <label class="ax-toggle">
             <span><b>Require the check</b><small>Needs a site key and secret key. Test sign-in in a private window before you sign out.</small></span>
             <input type="checkbox" role="switch" name="turnstile[enabled]" value="1" {{ old('_token') ? (old('turnstile.enabled') ? 'checked' : '') : ($turnstile['enabled'] ? 'checked' : '') }}>
@@ -164,6 +228,27 @@
         <div class="ax-fields">
             <label>Site key<input class="form-control" name="turnstile[site]" value="{{ old('turnstile.site', $turnstile['site']) }}" autocomplete="off" spellcheck="false" maxlength="100"></label>
             <label>Secret key<input class="form-control" type="password" name="turnstile[secret]" placeholder="{{ $turnstile['secret'] ? 'Saved. Leave empty to keep it.' : '' }}" autocomplete="new-password" maxlength="200"></label>
+        </div>
+        <label class="ax-toggle">
+            <span><b>User registration</b><small>Adds “Create an account” to the login page. New users set their password from an emailed link, so mail must be set up.</small></span>
+            <input type="checkbox" role="switch" name="registration" value="1" {{ old('_token') ? (old('registration') ? 'checked' : '') : (!empty($config['registration']) ? 'checked' : '') }}>
+        </label>
+        <div class="ax-fields">
+            <label>Paymenter sign-up page (optional)<input class="form-control" type="url" name="signup_url" value="{{ old('signup_url', $config['signup_url'] ?? '') }}" placeholder="https://billing.example.com/register" maxlength="255"></label>
+        </div>
+    </section>
+    <section id="ax-lowres">
+        <header><h2>Low resources</h2><p>A warning bar on the pages of a server that is nearly out of memory, disk or CPU. Users can dismiss it.</p></header>
+        <label class="ax-toggle">
+            <span><b>Show the warning</b><small>0% turns a single check off. Unlimited resources are never checked.</small></span>
+            <input type="checkbox" role="switch" name="lowres[enabled]" value="1" {{ old('_token') ? (old('lowres.enabled') ? 'checked' : '') : ($config['lowres']['enabled'] ? 'checked' : '') }}>
+        </label>
+        <div class="ax-fields">
+            <label>Memory warning at (%)<input class="form-control" type="number" name="lowres[memory]" min="0" max="100" required value="{{ old('lowres.memory', $config['lowres']['memory']) }}"></label>
+            <label>Disk warning at (%)<input class="form-control" type="number" name="lowres[disk]" min="0" max="100" required value="{{ old('lowres.disk', $config['lowres']['disk']) }}"></label>
+            <label>CPU warning at (%)<input class="form-control" type="number" name="lowres[cpu]" min="0" max="100" required value="{{ old('lowres.cpu', $config['lowres']['cpu']) }}"></label>
+            <label>Title<input class="form-control" name="lowres[title]" maxlength="80" placeholder="This server is running low on" value="{{ old('lowres.title', $config['lowres']['title']) }}"></label>
+            <label>Message<textarea class="form-control" name="lowres[message]" maxlength="500" rows="3" placeholder="Free up space or ask for more resources.">{{ old('lowres.message', $config['lowres']['message']) }}</textarea></label>
         </div>
     </section>
     <section id="ax-subdomains">
@@ -315,7 +400,8 @@ $cfg['Servers'][$i]['AllowRoot'] = false;</pre>
         });
         // A field the browser rejects may sit in a closed tab.
         form.addEventListener('invalid', function (e) {
-            var panel = e.target.closest('section');
+            var panel = e.target.closest('section'), fold = e.target.closest('details');
+            if (fold) fold.open = true;
             if (panel) show(panel.id);
         }, true);
         var saved = '';

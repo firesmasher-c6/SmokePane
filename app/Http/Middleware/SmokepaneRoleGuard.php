@@ -147,7 +147,7 @@ class SmokepaneRoleGuard
             return 'delete';
         }
         $collection = count($parts) === ($parts[0] === 'smokepane' ? 2 : 1);
-        if ($request->isMethod('POST') && !in_array($group, ['splitter', 'announcements'], true) && ($collection || array_intersect($parts, ['new', 'import']))) {
+        if ($request->isMethod('POST') && !in_array($group, ['splitter', 'announcements', 'emails'], true) && ($collection || array_intersect($parts, ['new', 'import']))) {
             return 'create';
         }
 

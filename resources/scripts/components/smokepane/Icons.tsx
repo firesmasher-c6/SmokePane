@@ -60,5 +60,7 @@ export const Star = make('m12 3 2.800 5.700 6.200.9-4.500 4.400 1.100 6.200L12 1
 export const Pickaxe = make('M4 8c5-6 11-6 16 0M12 4v4M12 8 4 20');
 export const ChevronDown = make('m6 9 6 6 6-6');
 export const Gauge = make('M4 19a10 10 0 1 1 16 0M12 14l4-4');
+export const Sitemap = make('M9 3h6v6H9zM3 15h6v6H3zM15 15h6v6h-6zM12 9v3M6 15v-3h12v3');
 export const Link2 = make('M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1');
 export const Box = make('M4 8h16v12H4zM3 4h18v4H3zM9 12h6');
+export const Filter = make('M3 5h18l-7 8v6l-4-2v-4z');
