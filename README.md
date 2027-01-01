@@ -1,4 +1,4 @@
-# Smokepane 1.6.0
+# Smokepane 1.7.0
 
 A dark theme for Pterodactyl Panel **1.15.2** and **1.15.3**, with built-in addons for Minecraft.
 
@@ -70,7 +70,7 @@ Each page with the default look and with custom appearance settings.
 - Player Manager: online players, inventories, operator, whitelist, kick, ban and giving items
 - Environment variables: encrypted, masked and shown only to the server owner
 - Server Importer over SFTP or an archive link (off by default)
-- Subdomains through Cloudflare (off by default)
+- Subdomains through Cloudflare, devs.surf or dynv6 (off by default)
 - Cloudflare Turnstile on the login, two-factor, forgot password and password reset forms
 - Sign in with Google, Discord, GitHub or a custom OpenID Connect provider
 - SSO Rules: give Discord roles or call a webhook when a linked user matches conditions
@@ -127,7 +127,7 @@ Typing a phrase is only asked for account API keys, backups and removing eggs fr
 The two-factor page takes the 6-digit code or a 10-character recovery code in separate boxes, supports paste and autofill, and submits when the last character is entered.
 
 ## Updates
-**Admin > Overview** shows the installed Smokepane version and tells you when [a newer release](https://github.com/firesmasher-c6/SmokePane/releases) is on GitHub. The panel server asks `api.github.com` and remembers the answer for 6 hours. Release tags are the theme version, such as `1.6.0`. Nothing is updated automatically.
+**Admin > Overview** shows the installed Smokepane version and tells you when [a newer release](https://github.com/firesmasher-c6/SmokePane/releases) is on GitHub. The panel server asks `api.github.com` and remembers the answer for 6 hours. Release tags are the theme version, such as `1.7.0`. Nothing is updated automatically.
 
 ## Menus and footer
 
@@ -239,7 +239,28 @@ Switch it on under **Admin > Add-ons > Features**. Stop the server, then open **
 Network shows a globe, Subdomains a link and Reverse Proxy a site map. If they still show globes after an update, run `install.sh` again, then `yarn build:production` in the panel folder and hard-refresh the browser. An icon picked in **Admin > Menus & Footer** overrides the default; choose **Use default icon** to reset it.
 
 ## Subdomains
-Under **Admin > Add-ons > Subdomains**, enter a Cloudflare API token (Zone Read and DNS Edit), your domains and the limit per server. Each name gets an address record and a Minecraft SRV record. Records follow a changed primary port, IP address or node, and failed removals are retried, both hourly. Uninstalling does not remove DNS records, so delete them first.
+Under **Admin > Add-ons > Subdomains**, enter a token, your domains and the limit per server:
+
+- **Cloudflare:** API token with Zone Read and DNS Edit.
+- **devs.surf:** API token, for domains ending in `.devs.surf`. It has no SRV records.
+- **dynv6:** HTTP token from dynv6.com, for `.dynv6.net` and other dynv6 zones, including your own domains hosted there.
+
+Users choose which of the server’s allocations a name points to. **Allow custom targets** also lets them enter a public IPv4 address or hostname; administrators can always do this. Except on devs.surf, each name gets an address record and a Minecraft SRV record. The console and dashboard show the subdomain as the server’s address (names with a custom target are not used). Records follow a changed port, IP address or node, and failed removals are retried, both hourly. Uninstalling does not remove DNS records, so delete them first.
+
+### Setting up dynv6
+1. Create a free account at [dynv6.com](https://dynv6.com) and a zone, such as `yourname.dynv6.net`.
+2. Under **Keys**, create an **HTTP token**.
+3. In **Admin > Add-ons > Subdomains**, paste the token, add the zone to the domains and save.
+4. For reverse proxies, also add the zone under **Reverse Proxy**. An empty dynv6 token there uses the Subdomains one.
+
+Leave the zone’s IPv4 address and IPv6 prefix empty, and don’t add records by hand. The panel creates them.
+
+### A subdomain does not connect
+1. Join with the server’s `IP:port`. If that fails too, check that the server is running and listening on that port.
+2. Run `nslookup -type=SRV _minecraft._tcp.NAME.ZONE 8.8.8.8`. The hostname and port shown must match your subdomain and allocation, with the zone appearing only once.
+3. If the record is right, flush your DNS cache (`ipconfig /flushdns` on Windows), restart Minecraft and allow a few minutes.
+
+If the record is wrong, delete the subdomain and create it again.
 
 ## Reverse Proxy
 Off by default. Gives servers a domain for web traffic (HTTP and WebSocket) through nginx, with no SSL, Let’s Encrypt or a custom certificate. It does not proxy the Minecraft port. Turn on **Temporary links** for servers without a domain. Each server can have its own limit (see the slots section below).
@@ -249,7 +270,7 @@ The agent has two modes, root (`sh install.sh --agent`) and no-root (`sh install
 The panel’s scheduler removes a proxy within about a minute once its server no longer holds the port. Changing the allocation’s IP alias removes it as well. When you update Smokepane, run `sh install.sh --agent` on each node again.
 
 - **Own domains:** the user points the domain at the node, then adds the TXT record the page shows, which proves ownership.
-- **Cloudflare zones:** users can take a free single name under them. The panel creates the A record using the node's public IPv4. The token needs DNS edit permission, and the Subdomains token is used if none is entered. With the orange cloud on, use Let’s Encrypt or a custom certificate and set the zone to Full (strict).
+- **Cloudflare or dynv6 zones:** users can take a free single name under them. The panel creates the A record using the node's public IPv4. The token needs DNS edit permission, and the Subdomains token is used if none is entered. dynv6 zones use a dynv6 HTTP token the same way (the orange cloud does not apply to them). With the orange cloud on, use Let’s Encrypt or a custom certificate and set the zone to Full (strict).
 - Let’s Encrypt can fail while new DNS records spread. Try again after a few minutes.
 - Proxies are removed with their server. After a transfer, a port change or a suspension they are not updated, so delete and recreate them.
 - **Temporary links:** off by default. When on, every new proxy is a `cloudflared` Quick Tunnel and users are not asked for a domain. The server’s page shows how long each link has been up and has a **New link** button. Automatic renewal is off by default; set **Renew temporary links every** to turn it on. The address changes after restarts. For testing only. They are removed on suspension.
@@ -341,6 +362,11 @@ The sign-in settings and the list of installed catalog eggs are removed with the
 
 ## License
 MIT. See [LICENSE](LICENSE). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Added in 1.7.0
+
+- **Reverse Proxy**: zones can be on dynv6.
+- **Subdomains**: dynv6 support, a choice of what each name points to, click to copy, and the subdomain shown as the server’s address.
 
 ## Added in 1.6.0
 

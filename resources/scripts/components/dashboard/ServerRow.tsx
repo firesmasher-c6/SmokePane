@@ -56,6 +56,7 @@ const Meters = ({ server, stats, running }: { server: Server; stats?: ServerStat
         </div>
     );
 };
+import useAddresses from '@/components/smokepane/addresses';
 
 interface Props {
     server: Server;
@@ -88,10 +89,12 @@ export default ({ server, stats, list, reload, shared, pinned, onPin, splits = 0
             .then(() => setBusy(false));
     };
 
-    const address = server.allocations
+    const subdomain = useAddresses()[server.uuid];
+    const allocated = server.allocations
         .filter((a) => a.isDefault)
         .map((a) => `${a.alias || ip(a.ip)}:${a.port}`)
         .join(', ');
+    const address = subdomain || allocated;
 
     const running = stats?.status === 'running' && !blocked;
     const status = <span data-status={badge(state)}>{state.charAt(0).toUpperCase() + state.slice(1).replace(/_/g, ' ')}</span>;

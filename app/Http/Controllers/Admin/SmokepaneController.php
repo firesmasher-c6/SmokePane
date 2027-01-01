@@ -23,7 +23,7 @@ use Pterodactyl\Exceptions\DisplayException;
 
 class SmokepaneController extends Controller
 {
-    public const VERSION = '1.6.0';
+    public const VERSION = '1.7.0';
 
     public const BUILTIN = ['Paper', 'Folia', 'Velocity', 'Purpur', 'Vanilla', 'Snapshot', 'Fabric',
         'Leaf', 'DivineMC', 'Canvas', 'Leaves', 'Pufferfish', 'ASPaper', 'Mohist', 'Arclight', 'Sponge', 'BungeeCord', 'Waterfall'];
@@ -170,6 +170,8 @@ class SmokepaneController extends Controller
             'signup_url' => ['nullable', 'url', 'regex:~^https?://~i', 'max:255'],
             'pma_url' => ['nullable', 'required_if:pma_enabled,1', 'url', 'regex:~^https?://~i', 'max:255'],
             'subdomains.token' => 'nullable|string|max:200',
+            'subdomains.devs_token' => 'nullable|string|max:500',
+            'subdomains.dynv6_token' => 'nullable|string|max:200',
             'subdomains.domains' => 'nullable|string|max:2000',
             'subdomains.limit' => 'nullable|integer|between:0,100',
             'turnstile.site' => 'nullable|required_with:turnstile.enabled|string|max:100',
@@ -188,6 +190,7 @@ class SmokepaneController extends Controller
             'proxy.limit' => 'nullable|integer|between:0,100',
             'proxy.lifetime' => 'nullable|integer|between:0,168',
             'proxy.token' => 'nullable|string|max:200',
+            'proxy.dynv6_token' => 'nullable|string|max:200',
             'proxy.domains' => 'nullable|string|max:2000',
             'proxy.nodes.*.url' => 'nullable|url|max:200',
             'proxy.nodes.*.token' => 'nullable|string|min:32|max:200',

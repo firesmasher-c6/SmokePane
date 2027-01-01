@@ -26,7 +26,7 @@ class ReverseProxy
     {
         $saved = JsonFile::read(self::file());
 
-        return array_merge(['enabled' => false, 'limit' => 3, 'token' => '', 'zones' => [], 'proxied' => false, 'tunnels' => false, 'lifetime' => 0, 'nodes' => []], is_array($saved) ? $saved : []);
+        return array_merge(['enabled' => false, 'limit' => 3, 'token' => '', 'dynv6_token' => '', 'zones' => [], 'proxied' => false, 'tunnels' => false, 'lifetime' => 0, 'nodes' => []], is_array($saved) ? $saved : []);
     }
 
     /** Empty token fields keep what is saved. */
@@ -36,9 +36,19 @@ class ReverseProxy
         $token = trim((string) ($input['token'] ?? ''));
         $token = $token !== '' ? Crypt::encryptString($token) : $old['token'];
         $cloudflare = $token ?: Subdomains::config()['token'];
+        $dyn = trim((string) ($input['dynv6_token'] ?? ''));
+        $dyn = $dyn !== '' ? Crypt::encryptString($dyn) : ($old['dynv6_token'] ?? '');
+        $dynv6 = $dyn ?: (Subdomains::config()['dynv6_token'] ?? '');
         $zones = [];
         foreach (preg_split('/[\s,]+/', strtolower((string) ($input['domains'] ?? '')), -1, PREG_SPLIT_NO_EMPTY) as $domain) {
-            $zone = $cloudflare ? (self::cloudflare($cloudflare, 'get', 'zones', ['name' => $domain])[0]['id'] ?? null) : null;
+            if (Dynv6::handles($domain) && !$dynv6) {
+                throw new DisplayException("Add a dynv6 HTTP token to use $domain.");
+            }
+            $zone = !Dynv6::handles($domain) && $cloudflare ? (self::cloudflare($cloudflare, 'get', 'zones', ['name' => $domain])[0]['id'] ?? null) : null;
+            // Your own domain can also be hosted on dynv6.
+            if (!$zone && $dynv6) {
+                $zone = 'dynv6:' . Dynv6::zone(Crypt::decryptString($dynv6), $domain);
+            }
             if (!$zone) {
                 throw new DisplayException("Cloudflare has no zone named $domain for this token.");
             }
@@ -69,6 +79,7 @@ class ReverseProxy
             'enabled' => !empty($input['enabled']),
             'limit' => max(0, min(100, (int) ($input['limit'] ?? 3))),
             'token' => $token,
+            'dynv6_token' => $dyn,
             'zones' => $zones,
             'proxied' => !empty($input['proxied']),
             'tunnels' => !empty($input['tunnels']),
@@ -106,6 +117,22 @@ class ReverseProxy
         }
 
         return (array) $response->json('result');
+    }
+
+    /** Record calls for a zone, on Cloudflare or dynv6. */
+    private static function dns(string $zone, string $method, ?string $id = null, array $data = []): array
+    {
+        if (str_starts_with($zone, 'dynv6:')) {
+            $token = self::config()['dynv6_token'] ?: Subdomains::config()['dynv6_token'];
+            if (!$token) {
+                throw new DisplayException('No dynv6 token is saved. Add one in Admin > Add-ons.');
+            }
+
+            return Dynv6::handle(Crypt::decryptString($token), substr($zone, 6), $method, $id, $data);
+        }
+        $token = self::config()['token'] ?: Subdomains::config()['token'];
+
+        return self::cloudflare($token, $method, "zones/$zone/dns_records" . ($id ? "/$id" : ''), $data);
     }
 
     private static function agent(int $node, string $method, string $path, array $data = [], int $timeout = 180): array
@@ -216,19 +243,18 @@ class ReverseProxy
             }
             $zone = self::zoneFor($domain);
             $record = null;
-            $token = $config['token'] ?: Subdomains::config()['token'];
             if ($zone) {
                 // Names in the panel's own zones: one new label, never an existing record.
                 $label = substr($domain, 0, -strlen($zone[0]) - 1);
                 if ($label === '' || str_contains($label, '.') || in_array($label, self::RESERVED, true)
-                    || self::cloudflare($token, 'get', "zones/{$zone[1]}/dns_records", ['name' => $domain])) {
+                    || self::dns($zone[1], 'get', null, ['name' => $domain])) {
                     throw new DisplayException('That domain is not available.');
                 }
                 $ip = $config['nodes'][$server->node_id]['ip'];
                 if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
                     throw new DisplayException('This node has no public IP set for DNS records.');
                 }
-                $record = self::cloudflare($token, 'post', "zones/{$zone[1]}/dns_records", [
+                $record = self::dns($zone[1], 'post', null, [
                     'type' => 'A', 'name' => $domain, 'content' => $ip, 'proxied' => $config['proxied'], 'ttl' => 1,
                 ])['id'];
             } else {
@@ -251,7 +277,7 @@ class ReverseProxy
                 // The agent may still be working; it queues this behind the create.
                 rescue(fn () => self::agent($server->node_id, 'delete', "sites/$domain", [], 10));
                 if ($record) {
-                    rescue(fn () => self::cloudflare($token, 'delete', "zones/{$zone[1]}/dns_records/$record"));
+                    rescue(fn () => self::dns($zone[1], 'delete', $record));
                 }
                 throw $e;
             }
@@ -332,9 +358,8 @@ class ReverseProxy
             self::agent((int) $row->node_id, 'delete', $tunnel ? "tunnels/$row->record" : "sites/$row->domain");
         }
         if ($row->record && !$tunnel) {
-            $token = self::config()['token'] ?: Subdomains::config()['token'];
             try {
-                self::cloudflare($token, 'delete', "zones/$row->zone/dns_records/$row->record");
+                self::dns($row->zone, 'delete', $row->record);
             } catch (DisplayException $e) {
                 if (!str_contains(strtolower($e->getMessage()), 'does not exist')) {
                     throw $e;

@@ -58,8 +58,9 @@
         <div class="ax-fields">
             <label>Renew temporary links every (hours, 0 = never)<input type="number" class="form-control" name="proxy[lifetime]" min="0" max="168" value="{{ $proxy['lifetime'] }}"></label>
             <label>Proxies per server<input type="number" class="form-control" name="proxy[limit]" min="0" max="100" value="{{ $proxy['limit'] }}"></label>
-            <label>Cloudflare zones, separated by spaces (optional)<input class="form-control" name="proxy[domains]" value="{{ old('proxy.domains', implode(' ', array_keys($proxy['zones']))) }}"></label>
+            <label>Cloudflare or dynv6 zones, separated by spaces (optional)<input class="form-control" name="proxy[domains]" value="{{ old('proxy.domains', implode(' ', array_keys($proxy['zones']))) }}"></label>
             <label>Cloudflare API token<input type="password" class="form-control" name="proxy[token]" autocomplete="new-password" placeholder="{{ $proxy['token'] ? 'Saved. Leave empty to keep it.' : 'Empty: use the Subdomains token' }}"></label>
+            <label>dynv6 HTTP token<input type="password" class="form-control" name="proxy[dynv6_token]" autocomplete="new-password" placeholder="{{ $proxy['dynv6_token'] ? 'Saved. Leave empty to keep it.' : 'Empty: use the Subdomains token' }}"></label>
         </div>
         @foreach ($proxyNodes as $node)
             <fieldset class="ax-group">
@@ -252,13 +253,19 @@
         </div>
     </section>
     <section id="ax-subdomains">
-        <header><h2>Subdomains</h2><p>Users give their server a name on your domain. Needs a Cloudflare API token with Zone Read and DNS Edit for those domains.</p></header>
+        <header><h2>Subdomains</h2><p>Users give their server a name on your domain. Needs a Cloudflare API token with Zone Read and DNS Edit for those domains. Domains ending in .devs.surf use a devs.surf token instead. dynv6 zones use a dynv6 HTTP token.</p></header>
         <label class="ax-toggle">
             <span><b>Allow subdomains</b><small>Shows the Subdomains page. Creating names needs a token and at least one domain.</small></span>
             <input type="checkbox" role="switch" name="subdomains[enabled]" value="1" {{ old('_token') ? (old('subdomains.enabled') ? 'checked' : '') : ($subdomains['enabled'] ? 'checked' : '') }}>
         </label>
+        <label class="ax-toggle">
+            <span><b>Allow custom targets</b><small>Users can point a name at any public IPv4 address or hostname. Administrators always can.</small></span>
+            <input type="checkbox" role="switch" name="subdomains[custom]" value="1" {{ old('_token') ? (old('subdomains.custom') ? 'checked' : '') : ($subdomains['custom'] ? 'checked' : '') }}>
+        </label>
         <div class="ax-fields">
-            <label>API token<input class="form-control" type="password" name="subdomains[token]" placeholder="{{ $subdomains['token'] ? 'Saved. Leave empty to keep it.' : '' }}" autocomplete="new-password"></label>
+            <label>Cloudflare API token<input class="form-control" type="password" name="subdomains[token]" placeholder="{{ $subdomains['token'] ? 'Saved. Leave empty to keep it.' : '' }}" autocomplete="new-password"></label>
+            <label>devs.surf API token<input class="form-control" type="password" name="subdomains[devs_token]" placeholder="{{ $subdomains['devs_token'] ? 'Saved. Leave empty to keep it.' : '' }}" autocomplete="new-password"></label>
+            <label>dynv6 HTTP token<input class="form-control" type="password" name="subdomains[dynv6_token]" placeholder="{{ $subdomains['dynv6_token'] ? 'Saved. Leave empty to keep it.' : '' }}" autocomplete="new-password"></label>
             <label>Domains, one per line<textarea class="form-control" name="subdomains[domains]" rows="3" spellcheck="false">{{ old('subdomains.domains', implode("\n", array_keys($subdomains['domains']))) }}</textarea></label>
             <label>Default subdomains per server<input class="form-control" type="number" name="subdomains[limit]" min="0" max="100" value="{{ old('subdomains.limit', $subdomains['limit']) }}"></label>
         </div>

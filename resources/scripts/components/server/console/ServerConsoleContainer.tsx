@@ -15,6 +15,7 @@ import { SocketEvent, SocketRequest } from '@/components/server/events';
 import useWebsocketEvent from '@/plugins/useWebsocketEvent';
 import { bytesToString, ip, mbToBytes } from '@/lib/formatters';
 import { capitalize } from '@/lib/strings';
+import useAddresses from '@/components/smokepane/addresses';
 import UptimeDuration from '@/components/server/UptimeDuration';
 import { ChevronLeft, Play, Restart, Square, X } from '@/components/smokepane/Icons';
 
@@ -126,7 +127,8 @@ const Resources = ({ stats, history }: { stats: Stats; history: Sample[] }) => {
 const Details = ({ stats }: { stats: Stats }) => {
     const server = ServerContext.useStoreState((state) => state.server.data!);
     const match = server.allocations.find((a) => a.isDefault);
-    const address = match ? `${match.alias || ip(match.ip)}:${match.port}` : 'n/a';
+    const subdomain = useAddresses()[server.uuid];
+    const address = subdomain || (match ? `${match.alias || ip(match.ip)}:${match.port}` : 'n/a');
     const items = [
         ['Storage', `${bytesToString(stats.disk)} / ${server.limits.disk ? bytesToString(mbToBytes(server.limits.disk)) : '∞'}`],
         ['Node', server.node],

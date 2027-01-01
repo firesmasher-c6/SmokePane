@@ -58,6 +58,7 @@ php artisan migrate --force --path=database/migrations/2027_01_06_000000_create_
 php artisan migrate --force --path=database/migrations/2027_01_07_000000_add_smokepane_fix_columns.php
 php artisan migrate --force --path=database/migrations/2027_01_08_000000_create_smokepane_import_profiles_table.php
 php artisan migrate --force --path=database/migrations/2027_01_09_000000_create_smokepane_proxies_table.php
+php artisan migrate --force --path=database/migrations/2027_01_11_000000_add_smokepane_subdomain_targets.php
 mkdir -p public/smokepane
 php artisan view:clear
 php artisan config:clear

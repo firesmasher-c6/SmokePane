@@ -7,14 +7,17 @@ import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import EmptyState from '@/components/smokepane/EmptyState';
 import Spinner from '@/components/elements/Spinner';
 import Can from '@/components/elements/Can';
+import CopyOnClick from '@/components/elements/CopyOnClick';
+import { forgetAddresses } from '@/components/smokepane/addresses';
 import { explain } from './lib';
 
 interface Data {
     ready: boolean;
     limit: number;
-    port: number;
+    custom: boolean;
     domains: string[];
-    records: { id: number; name: string; domain: string; port: number }[];
+    allocations: { id: number; label: string; primary: boolean }[];
+    records: { id: number; name: string; domain: string; address: string; destination: string; stale: boolean }[];
 }
 
 export default () => {
@@ -24,6 +27,9 @@ export default () => {
     const [data, setData] = useState<Data>();
     const [name, setName] = useState('');
     const [domain, setDomain] = useState('');
+    const [pointTo, setPointTo] = useState('');
+    const [target, setTarget] = useState('');
+    const [port, setPort] = useState('25565');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
 
@@ -31,6 +37,7 @@ export default () => {
         http.get(url).then(({ data }) => {
             setData(data);
             setDomain((d) => d || data.domains[0] || '');
+            setPointTo((p) => p || String(data.allocations[0]?.id ?? ''));
         });
 
     useEffect(() => {
@@ -41,6 +48,7 @@ export default () => {
         setBusy(true);
         setError('');
         request()
+            .then(forgetAddresses)
             .then(load)
             .then(() => setName(''))
             .catch((e) => setError(explain(e)))
@@ -66,7 +74,7 @@ export default () => {
                         <ul className={'version-list'}>
                             <li className={'version-row'}>
                                 <div>
-                                    <p>Cloudflare API token</p>
+                                    <p>Cloudflare, devs.surf or dynv6 API token</p>
                                     <p className={'mt-1 text-sm text-mute'}>With Zone Read and DNS Edit for your domains.</p>
                                 </div>
                             </li>
@@ -89,19 +97,27 @@ export default () => {
                     <section className={'panel min-w-0 lg:col-span-2'}>
                         <h2 className={'mb-2'}>Your subdomains</h2>
                         <p className={'text-sm text-mute'}>
-                            {data.records.length} of {data.limit} used. New names point to port {data.port}.
+                            {data.records.length} of {data.limit} used. Select an address to copy it.
                         </p>
                         <ul className={'version-list'}>
                             {data.records.map((r) => (
                                 <li key={r.id} className={'version-row'}>
                                     <div className={'min-w-0 flex-1'}>
-                                        <p className={'break-all font-mono'}>
-                                            {r.name}.{r.domain}
-                                        </p>
-                                        {r.port !== data.port && (
-                                            <p className={'mt-1 text-sm text-mute'}>Still points to port {r.port}. Delete and create it again.</p>
+                                        <CopyOnClick text={r.address}>
+                                            <button type={'button'} className={'max-w-full break-all text-left font-mono'}>
+                                                {r.address}
+                                            </button>
+                                        </CopyOnClick>
+                                        <p className={'mt-1 break-all text-sm text-mute'}>Points to {r.destination}</p>
+                                        {r.stale && (
+                                            <p className={'mt-1 text-sm text-mute'}>The port changed. The record updates within an hour.</p>
                                         )}
                                     </div>
+                                    <CopyOnClick text={r.address}>
+                                        <button type={'button'} className={'btn btn-sm'}>
+                                            Copy
+                                        </button>
+                                    </CopyOnClick>
                                     <Can action={'allocation.delete'}>
                                         <button
                                             type={'button'}
@@ -133,7 +149,14 @@ export default () => {
                                     className={'space-y-4'}
                                     onSubmit={(e) => {
                                         e.preventDefault();
-                                        run(() => http.post(url, { name, domain }));
+                                        run(() =>
+                                            http.post(
+                                                url,
+                                                pointTo === 'custom'
+                                                    ? { name, domain, target, port: Number(port) }
+                                                    : { name, domain, allocation: Number(pointTo) }
+                                            )
+                                        );
                                     }}
                                 >
                                     <div className={'install-picks'}>
@@ -156,6 +179,42 @@ export default () => {
                                                 ))}
                                             </select>
                                         </label>
+                                        <label>
+                                            Points to
+                                            <select value={pointTo} onChange={(e) => setPointTo(e.target.value)}>
+                                                {data.allocations.map((a) => (
+                                                    <option key={a.id} value={a.id}>
+                                                        {a.label}
+                                                        {a.primary ? ' (primary)' : ''}
+                                                    </option>
+                                                ))}
+                                                {data.custom && <option value={'custom'}>Custom address</option>}
+                                            </select>
+                                        </label>
+                                        {pointTo === 'custom' && (
+                                            <>
+                                                <label>
+                                                    IPv4 or hostname
+                                                    <input
+                                                        value={target}
+                                                        required
+                                                        maxLength={191}
+                                                        onChange={(e) => setTarget(e.target.value.toLowerCase().trim())}
+                                                    />
+                                                </label>
+                                                <label>
+                                                    Port
+                                                    <input
+                                                        type={'number'}
+                                                        value={port}
+                                                        required
+                                                        min={1}
+                                                        max={65535}
+                                                        onChange={(e) => setPort(e.target.value)}
+                                                    />
+                                                </label>
+                                            </>
+                                        )}
                                     </div>
                                     <button type={'submit'} className={'btn btn-primary'} disabled={busy}>
                                         {busy ? 'Working…' : 'Create subdomain'}

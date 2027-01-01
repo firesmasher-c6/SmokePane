@@ -29,6 +29,7 @@ class SmokepaneInjectCommand extends Command
             "Route::post('/smokepane/appearance', [$looks, 'update']);",
             "Route::get('/smokepane/roles', [$roles, 'index'])->name('admin.smokepane.roles');",
             "Route::post('/smokepane/roles', [$roles, 'update']);",
+            "Route::get('/smokepane/addresses', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\SmokepaneAddressController::class, 'index']);",
             "Route::get('/smokepane/announcements', [$news, 'index'])->name('admin.smokepane.announcements');",
             "Route::post('/smokepane/announcements', [$news, 'update']);",
             "Route::get('/smokepane/emails', [$mail, 'index'])->name('admin.smokepane.emails');",
