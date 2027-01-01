@@ -1,26 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.6.0
 
 Run `install.sh` again, then `yarn build:production`. Update the agent on each node too.
-
-**Sign-in change:** outside sign-in no longer matches accounts by email. Users who relied on that must sign in with their password (or use **Forgot password**) and link the provider under **Account**.
-
-### Fixed
-- Application API build changes took the splits’ resources out of the main server twice
-- Subusers could read `.env` files by archiving the folder around them
-- Someone could receive another person’s outside sign-in by changing their account email to it
-- Server deletion called proxy agents and Cloudflare inside a database transaction
-- A main server’s splits could be deleted while the daemon was unreachable
-- Failed proxy creation could leave a site or temporary link running
-- Proxies on a deleted node could never be removed
-- Deleting a zone proxy with no Cloudflare token saved gave a server error
-- An interrupted wipe could start again straight away
-- Subdomain records did not follow IP address or node changes
-- A half-written `tunnels.json` stopped the agent from starting
-- The agent installers downloaded an unpinned, unchecked `cloudflared`
-
-## 1.6.0
 
 The Subdomains tab in **Admin > Add-ons** now uses the link icon instead of the globe.
 
@@ -33,6 +15,8 @@ Reverse proxy limits can be set per server in Build Configuration, the applicati
 Set up the reverse proxy agent with `sh install.sh --agent` on each node. Temporary Cloudflare links can be enabled in **Admin > Add-ons**.
 
 When updating, run `install.sh` again (it adds migrations and routes), then `yarn build:production`. If you use reverse proxies, also update the agent on each node and restart it.
+
+**Sign-in change:** outside sign-in no longer matches accounts by email. Users who relied on that must sign in with their password (or use **Forgot password**) and link the provider under **Account**.
 
 ### Added
 - **Admin > Email Templates**: edit the HTML and CSS of the panel’s emails, preview five ready-made templates with banner images and start from any of them, preview your draft as Gmail or Outlook at desktop or phone width, and send yourself a test. Admin roles have their own permission for it
@@ -111,6 +95,18 @@ When updating, run `install.sh` again (it adds migrations and routes), then `yar
 - `install.sh` removes old Smokepane route blocks first, so a broken one cannot stop an update
 - Dropdown lists cut off inside the installer and version changer windows
 - The console's share link showing as a boxed alert
+- Application API build changes took the splits’ resources out of the main server twice
+- Subusers could read `.env` files by archiving the folder around them
+- Someone could receive another person’s outside sign-in by changing their account email to it
+- Server deletion called proxy agents and Cloudflare inside a database transaction
+- A main server’s splits could be deleted while the daemon was unreachable
+- Failed proxy creation could leave a site or temporary link running
+- Proxies on a deleted node could never be removed
+- Deleting a zone proxy with no Cloudflare token saved gave a server error
+- An interrupted wipe could start again straight away
+- Subdomain records did not follow IP address or node changes
+- A half-written `tunnels.json` stopped the agent from starting
+- The agent installers downloaded an unpinned, unchecked `cloudflared`
 
 ## 1.5.0
 
